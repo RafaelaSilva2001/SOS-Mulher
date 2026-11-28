@@ -14,6 +14,7 @@ export class ProfilePage {
   cpf = ""
   phone = ""
   photo = ""
+  private selectedPhoto?: string
   address = ""
   district = ""
   emergencyName = ""
@@ -41,9 +42,16 @@ export class ProfilePage {
 
   selectPhoto(event: Event): void {
     const file = (event.target as HTMLInputElement).files?.[0]
-    if (!file || file.size > 5 * 1024 * 1024) return
+    if (!file) return
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) {
+      this.error = "Escolha uma foto JPEG, PNG ou WebP de até 5 MB."
+      return
+    }
     const reader = new FileReader()
-    reader.onload = () => (this.photo = String(reader.result))
+    reader.onload = () => {
+      this.selectedPhoto = String(reader.result)
+      this.photo = this.selectedPhoto
+    }
     reader.readAsDataURL(file)
   }
 
@@ -52,7 +60,7 @@ export class ProfilePage {
       this.error = ""
       try {
         await this.auth.updateVictim(
-          { name: this.name, phone: this.phone, photo: this.photo || undefined },
+          { name: this.name, phone: this.phone, photo: this.selectedPhoto },
           {
           address: this.address,
           district: this.district,
@@ -60,6 +68,7 @@ export class ProfilePage {
           emergencyContactPhone: this.emergencyPhone,
           },
         )
+        this.selectedPhoto = undefined
       } catch (error) {
         console.error("Profile update failed.", error)
         this.error = error instanceof HttpErrorResponse

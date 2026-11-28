@@ -7,7 +7,7 @@
       <div class="avatar-editor">
         <img [src]="photo" [alt]="'Foto de ' + name" />
         @if (editing) {
-          <label><input type="file" accept="image/*" (change)="selectPhoto($event)" /><ion-icon name="camera-outline" /> Alterar</label>
+          <label><input type="file" accept="image/png,image/jpeg,image/webp" (change)="selectPhoto($event)" /><ion-icon name="camera-outline" /> Alterar</label>
         }
       </div>
       <h1>{{ name }}</h1>

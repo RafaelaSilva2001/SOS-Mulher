@@ -13,13 +13,13 @@ export class LoginPage {
   private readonly auth = inject(AuthController)
   private readonly router = inject(Router)
   role: UserRole = "victim"
-  cpf = "123.456.789-00"
-  password = "12345678"
+  cpf = ""
+  password = ""
   error = ""
 
   selectRole(role: UserRole): void {
     this.error = ""
-    this.cpf = role === "victim" ? "123.456.789-00" : "987.654.321-00"
+    this.cpf = ""
   }
 
   maskCpf(event: CustomEvent): void {

@@ -62,6 +62,14 @@ export class ApiService {
     )
   }
 
+  realtimeTopic(): Promise<{ topic: string }> {
+    return firstValueFrom(
+      this.http.get<{ topic: string }>(`${this.baseUrl}/realtime/topic`, {
+        headers: this.authHeaders(),
+      }),
+    )
+  }
+
   createOccurrence(): Promise<Occurrence> {
     return firstValueFrom(
       this.http.post<Occurrence>(

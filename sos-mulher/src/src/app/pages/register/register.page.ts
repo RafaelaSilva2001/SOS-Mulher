@@ -38,9 +38,15 @@ export class RegisterPage {
 
   selectPhoto(event: Event): void {
     const file = (event.target as HTMLInputElement).files?.[0]
-    if (!file || !file.type.startsWith("image/") || file.size > 5 * 1024 * 1024) return
+    if (!file) return
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) {
+      this.error = "Escolha uma foto JPEG, PNG ou WebP de até 5 MB."
+      return
+    }
+    this.error = ""
     const reader = new FileReader()
     reader.onload = () => (this.photo = String(reader.result))
+    reader.onerror = () => (this.error = "Não foi possível ler o arquivo de foto.")
     reader.readAsDataURL(file)
   }
 

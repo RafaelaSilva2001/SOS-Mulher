@@ -22,7 +22,7 @@
             "polyfills": [],
             "tsConfig": "tsconfig.app.json",
             "inlineStyleLanguage": "scss",
-            "assets": [],
+            "assets": ["src/src/assets"],
             "styles": ["src/src/styles.scss"],
             "scripts": []
           },

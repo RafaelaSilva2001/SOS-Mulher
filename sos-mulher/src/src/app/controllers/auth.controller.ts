@@ -21,6 +21,22 @@ export class AuthController {
   readonly isVictim = computed(() => this.currentUser()?.role === "victim")
   readonly victimProfile = signal<VictimProfile | undefined>(this.storedSession?.profile ?? undefined)
 
+  constructor() {
+    if (this.storedSession) void this.refreshSavedSession()
+  }
+
+  private async refreshSavedSession(): Promise<void> {
+    try {
+      const session = await this.api.session()
+      if (this.currentUser()?.id !== session.user.id) return
+      this.currentUser.set(session.user)
+      this.victimProfile.set(session.profile ?? undefined)
+      this.persistCurrentSession()
+    } catch {
+      // Mantém os dados locais até a API voltar; fotos privadas serão renovadas na próxima sincronização.
+    }
+  }
+
   async login(role: UserRole, cpf: string, password: string): Promise<boolean> {
     try {
       this.saveSession(await this.api.login(role, formatCpf(cpf), password))

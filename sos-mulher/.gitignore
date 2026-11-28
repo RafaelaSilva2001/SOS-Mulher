@@ -59,6 +59,9 @@ yarn-error.log
 /.env
 /.env.*
 !/.env.example
+/backend/.env
+/backend/.env.*
+!/backend/.env.example
 .sass-cache/
 /.nx
 /.nx/cache

@@ -5,334 +5,147 @@ import rateLimit from "express-rate-limit"
 import helmet from "helmet"
 import bcrypt from "bcryptjs"
 import { z } from "zod"
-import { database } from "./database.js"
+import { eq, insertRow, selectRows, updateRows } from "./database.js"
 import { issueToken, requireAuth, requireRole } from "./auth.js"
 import type { AuthUser, OccurrenceStatus, TeamStatus } from "./types.js"
+import { broadcastOccurrenceChange, occurrenceRealtimeTopic } from "./realtime.js"
+import { ensurePrivateProfilePhotoBucket, InvalidPhotoError, signedPhotoUrl, uploadProfilePhoto } from "./storage.js"
 
 const app = express()
 const port = Number(process.env.PORT ?? 3000)
-
 app.disable("x-powered-by")
 app.use(helmet())
 app.use(express.json({ limit: "7mb" }))
 
 class HttpError extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-  ) {
-    super(message)
-  }
+  constructor(readonly status: number, message: string) { super(message) }
 }
-
-const idSchema = z.string().uuid()
 const cpfSchema = z.string().transform((value) => value.replace(/\D/g, "")).refine((value) => value.length === 11, "CPF inválido.")
 const phoneSchema = z.string().min(8).max(30)
 const photoSchema = z.string().max(7_000_000).nullable().optional()
-
-const registrationSchema = z.object({
-  name: z.string().trim().min(2).max(120),
-  cpf: cpfSchema,
-  phone: phoneSchema,
-  password: z.string().min(8).max(128),
-  photo: photoSchema,
-  address: z.string().trim().max(200).default(""),
-  district: z.string().trim().max(100).default(""),
-  emergencyContactName: z.string().trim().max(120).default(""),
-  emergencyContactPhone: z.string().max(30).default(""),
-  accepted: z.literal(true),
-})
-
-const loginSchema = z.object({
-  role: z.enum(["victim", "agent"]),
-  cpf: cpfSchema,
-  password: z.string().min(1).max(128),
-})
-
-const profileSchema = z.object({
-  name: z.string().trim().min(2).max(120).optional(),
-  phone: phoneSchema.optional(),
-  photo: photoSchema,
-  address: z.string().trim().max(200).optional(),
-  district: z.string().trim().max(100).optional(),
-  emergencyContactName: z.string().trim().max(120).optional(),
-  emergencyContactPhone: z.string().max(30).optional(),
-}).refine((value) => Object.keys(value).length > 0, "Informe ao menos um campo.")
-
-function parse<T>(schema: z.ZodType<T>, body: unknown): T {
-  const result = schema.safeParse(body)
-  if (!result.success) {
-    throw new HttpError(400, result.error.issues[0]?.message ?? "Dados inválidos.")
-  }
-  return result.data
+const registrationSchema = z.object({ name: z.string().trim().min(2).max(120), cpf: cpfSchema, phone: phoneSchema, password: z.string().min(8).max(128), photo: photoSchema, address: z.string().trim().max(200).default(""), district: z.string().trim().max(100).default(""), emergencyContactName: z.string().trim().max(120).default(""), emergencyContactPhone: z.string().max(30).default(""), accepted: z.literal(true) })
+const loginSchema = z.object({ role: z.enum(["victim", "agent"]), cpf: cpfSchema, password: z.string().min(1).max(128) })
+const profileSchema = z.object({ name: z.string().trim().min(2).max(120).optional(), phone: phoneSchema.optional(), photo: photoSchema, address: z.string().trim().max(200).optional(), district: z.string().trim().max(100).optional(), emergencyContactName: z.string().trim().max(120).optional(), emergencyContactPhone: z.string().max(30).optional() }).refine((value) => Object.keys(value).length > 0, "Informe ao menos um campo.")
+const parse = <T>(schema: z.ZodType<T>, body: unknown): T => { const result = schema.safeParse(body); if (!result.success) throw new HttpError(400, result.error.issues[0]?.message ?? "Dados inválidos."); return result.data }
+const userFields = "id,role,name,cpf,phone,photo"
+const profileFields = "id,user_id,address,district,city,state,emergency_contact_name,emergency_contact_phone"
+type DbUser = AuthUser & { password_hash?: string }
+type DbProfile = { id: string; user_id: string; address: string; district: string; city: string; state: string; emergency_contact_name: string; emergency_contact_phone: string }
+type DbOccurrence = { id: string; victim_user_id: string; status: OccurrenceStatus; created_at: string; assigned_team_id?: string; accepted_at?: string; finished_at?: string }
+const userById = async (id: string) => (await selectRows<DbUser>("users", `select=${userFields}&id=${eq(id)}&limit=1`))[0]
+const victimProfileByUserId = async (id: string) => (await selectRows<DbProfile>("victim_profiles", `select=${profileFields}&user_id=${eq(id)}&limit=1`))[0]
+const formatProfile = (p?: DbProfile) => p ? ({ id: p.id, userId: p.user_id, address: p.address, district: p.district, city: p.city, state: p.state, emergencyContactName: p.emergency_contact_name, emergencyContactPhone: p.emergency_contact_phone }) : null
+const formatUser = async (u: DbUser): Promise<AuthUser> => {
+  let photo: string | undefined
+  try { photo = await signedPhotoUrl(u.photo) }
+  catch { console.warn("Não foi possível gerar o link temporário da foto; os demais dados foram mantidos.") }
+  return { id: u.id, role: u.role, name: u.name, cpf: u.cpf, phone: u.phone, photo }
 }
-
-function userById(id: string): AuthUser | undefined {
-  return database.prepare(`
-    SELECT id, role, name, cpf, phone, photo FROM users WHERE id = ?
-  `).get(id) as AuthUser | undefined
-}
-
-function victimProfileByUserId(userId: string) {
-  return database.prepare(`
-    SELECT id, user_id AS userId, address, district, city, state,
-      emergency_contact_name AS emergencyContactName,
-      emergency_contact_phone AS emergencyContactPhone
-    FROM victim_profiles WHERE user_id = ?
-  `).get(userId)
-}
-
-function sessionResponse(user: AuthUser) {
-  return {
-    token: issueToken(user),
-    user,
-    profile: user.role === "victim" ? victimProfileByUserId(user.id) : null,
-  }
-}
-
-function occurrenceById(id: string, includeVictim: boolean) {
-  const occurrence = database.prepare(`
-    SELECT id, victim_user_id AS victimUserId, status, created_at AS createdAt,
-      assigned_team_id AS assignedTeamId, accepted_at AS acceptedAt,
-      finished_at AS finishedAt
-    FROM occurrences WHERE id = ?
-  `).get(id) as {
-    id: string
-    victimUserId: string
-    status: OccurrenceStatus
-    createdAt: string
-    assignedTeamId?: string
-    acceptedAt?: string
-    finishedAt?: string
-  } | undefined
-  if (!occurrence || !includeVictim) return occurrence
-  return {
-    ...occurrence,
-    victim: userById(occurrence.victimUserId),
-    profile: victimProfileByUserId(occurrence.victimUserId),
-  }
-}
-
-const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 10,
-  standardHeaders: "draft-8",
-  legacyHeaders: false,
-})
-
-app.get("/api/health", (_request, response) => {
-  response.json({ status: "ok" })
-})
-
-app.post("/api/auth/register", authLimiter, (request, response) => {
-  const input = parse(registrationSchema, request.body)
-  const userId = randomUUID()
-  const profileId = randomUUID()
-  const createAccount = database.transaction(() => {
-    database.prepare(`
-      INSERT INTO users (id, role, name, cpf, password_hash, phone, photo)
-      VALUES (?, 'victim', ?, ?, ?, ?, ?)
-    `).run(userId, input.name, input.cpf, bcrypt.hashSync(input.password, 12), input.phone, input.photo ?? null)
-    database.prepare(`
-      INSERT INTO victim_profiles
-        (id, user_id, address, district, city, state, emergency_contact_name, emergency_contact_phone)
-      VALUES (?, ?, ?, ?, 'Recife', 'PE', ?, ?)
-    `).run(profileId, userId, input.address, input.district, input.emergencyContactName, input.emergencyContactPhone)
-  })
-  try {
-    createAccount()
-  } catch (error) {
-    if (error instanceof Error && error.message.includes("UNIQUE constraint failed: users.cpf")) {
-      throw new HttpError(409, "Já existe uma conta cadastrada com este CPF.")
+const sessionResponse = async (u: DbUser) => ({ token: issueToken({ id: u.id, role: u.role, name: u.name, cpf: u.cpf, phone: u.phone }), user: await formatUser(u), profile: u.role === "victim" ? formatProfile(await victimProfileByUserId(u.id)) : null })
+async function savePhotoForUser(userId: string, photo: string | null | undefined): Promise<string | null | undefined> {
+  if (photo == null) return photo
+  if (photo.startsWith("data:")) {
+    try { return await uploadProfilePhoto(userId, photo) }
+    catch (error) {
+      if (error instanceof InvalidPhotoError) throw new HttpError(400, error.message)
+      throw new HttpError(503, "Não foi possível armazenar a foto com segurança.")
     }
-    throw error
   }
-  const user = userById(userId)
-  if (!user) throw new Error("A conta foi criada, mas não pôde ser carregada.")
-  response.status(201).json(sessionResponse(user))
-})
-
-app.post("/api/auth/login", authLimiter, (request, response) => {
-  const input = parse(loginSchema, request.body)
-  const row = database.prepare(`
-    SELECT id, role, name, cpf, phone, photo, password_hash AS passwordHash
-    FROM users WHERE cpf = ? AND role = ?
-  `).get(input.cpf, input.role) as (AuthUser & { passwordHash: string }) | undefined
-  if (!row || !bcrypt.compareSync(input.password, row.passwordHash)) {
-    throw new HttpError(401, "CPF ou senha inválidos.")
-  }
-  const { passwordHash: _passwordHash, ...user } = row
-  response.json(sessionResponse(user))
-})
-
-app.get("/api/auth/me", requireAuth, (request, response) => {
-  const user = request.authUser!
-  response.json({
-    user,
-    profile: user.role === "victim" ? victimProfileByUserId(user.id) : null,
-  })
-})
-
-app.patch("/api/profile", requireAuth, requireRole("victim"), (request, response) => {
-  const input = parse(profileSchema, request.body)
-  const user = request.authUser!
-  const update = database.transaction(() => {
-    const userFields = ["name", "phone", "photo"] as const
-    const profileFields = {
-      address: "address",
-      district: "district",
-      emergencyContactName: "emergency_contact_name",
-      emergencyContactPhone: "emergency_contact_phone",
-    } as const
-    for (const field of userFields) {
-      if (field in input) {
-        database.prepare(`UPDATE users SET ${field} = ? WHERE id = ?`).run(input[field] ?? null, user.id)
-      }
-    }
-    for (const [field, column] of Object.entries(profileFields)) {
-      if (field in input) {
-        database.prepare(`UPDATE victim_profiles SET ${column} = ? WHERE user_id = ?`)
-          .run(input[field as keyof typeof profileFields], user.id)
-      }
-    }
-  })
-  update()
-  response.json({ user: userById(user.id), profile: victimProfileByUserId(user.id) })
-})
-
-app.get("/api/teams", requireAuth, requireRole("agent"), (_request, response) => {
-  const rows = database.prepare(`
-    SELECT id, name, members, status, base FROM teams ORDER BY name
-  `).all() as { id: string; name: string; members: string; status: TeamStatus; base: string }[]
-  response.json(rows.map((team) => ({ ...team, members: JSON.parse(team.members) as string[] })))
-})
-
-app.get("/api/occurrences", requireAuth, (request, response) => {
-  const user = request.authUser!
-  const rows = user.role === "agent"
-    ? database.prepare("SELECT id FROM occurrences ORDER BY created_at DESC").all() as { id: string }[]
-    : database.prepare("SELECT id FROM occurrences WHERE victim_user_id = ? ORDER BY created_at DESC")
-      .all(user.id) as { id: string }[]
-  response.json(rows.map(({ id }) => occurrenceById(id, user.role === "agent")))
-})
-
-app.post("/api/occurrences", requireAuth, requireRole("victim"), (request, response) => {
-  const user = request.authUser!
-  const profile = victimProfileByUserId(user.id) as { address?: string } | undefined
-  if (!profile?.address?.trim()) {
-    throw new HttpError(400, "Cadastre o endereço da vítima no perfil antes de solicitar ajuda.")
-  }
-  const active = database.prepare(`
-    SELECT id FROM occurrences
-    WHERE victim_user_id = ? AND status != 'finished'
-    LIMIT 1
-  `).get(user.id) as { id: string } | undefined
-  if (active) throw new HttpError(409, "Você já tem um chamado ativo.")
-
-  const id = randomUUID()
-  database.prepare(`
-    INSERT INTO occurrences (id, victim_user_id, status, created_at, latitude, longitude)
-    VALUES (?, ?, 'open', ?, NULL, NULL)
-  `).run(id, user.id, new Date().toISOString())
-  response.status(201).json(occurrenceById(id, false))
-})
-
-app.patch("/api/occurrences/:id/accept", requireAuth, requireRole("agent"), (request, response) => {
-  const id = parse(idSchema, request.params.id)
-  const accept = database.transaction(() => {
-    const occurrence = database.prepare("SELECT status FROM occurrences WHERE id = ?").get(id) as { status: string } | undefined
-    if (!occurrence) throw new HttpError(404, "Ocorrência não encontrada.")
-    if (occurrence.status !== "open") throw new HttpError(409, "A ocorrência não está mais em aberto.")
-    const team = database.prepare("SELECT id FROM teams WHERE status = 'available' ORDER BY id LIMIT 1")
-      .get() as { id: string } | undefined
-    if (!team) throw new HttpError(409, "Não há equipes disponíveis no momento.")
-    const acceptedAt = new Date().toISOString()
-    database.prepare(`
-      UPDATE occurrences SET status = 'accepted', assigned_team_id = ?, accepted_at = ? WHERE id = ?
-    `).run(team.id, acceptedAt, id)
-    database.prepare("UPDATE teams SET status = 'en-route' WHERE id = ?").run(team.id)
-  })
-  accept()
-  response.json(occurrenceById(id, true))
-})
-
-app.patch("/api/occurrences/:id/finish", requireAuth, requireRole("agent"), (request, response) => {
-  const id = parse(idSchema, request.params.id)
-  const finish = database.transaction(() => {
-    const occurrence = database.prepare(`
-      SELECT status, assigned_team_id AS assignedTeamId FROM occurrences WHERE id = ?
-    `).get(id) as { status: string; assignedTeamId?: string } | undefined
-    if (!occurrence) throw new HttpError(404, "Ocorrência não encontrada.")
-    if (occurrence.status !== "accepted") throw new HttpError(409, "A ocorrência não está em atendimento.")
-    database.prepare(`
-      UPDATE occurrences SET status = 'finished', finished_at = ? WHERE id = ?
-    `).run(new Date().toISOString(), id)
-    if (occurrence.assignedTeamId) {
-      database.prepare("UPDATE teams SET status = 'available' WHERE id = ?").run(occurrence.assignedTeamId)
-    }
-  })
-  finish()
-  response.json(occurrenceById(id, true))
-})
-
-app.post("/api/support-requests", requireAuth, requireRole("agent"), (request, response) => {
-  const agent = request.authUser!
-  const active = database.prepare(`
-    SELECT id, protocol, status, assigned_team_id AS assignedTeamId,
-      estimated_arrival_minutes AS estimatedArrivalMinutes, distance_km AS distanceKm
-    FROM support_requests WHERE agent_user_id = ? ORDER BY created_at DESC LIMIT 1
-  `).get(agent.id)
-  if (active) {
-    response.json(active)
-    return
-  }
-  const team = database.prepare("SELECT id FROM teams WHERE status = 'available' ORDER BY id LIMIT 1")
-    .get() as { id: string } | undefined
-  if (!team) throw new HttpError(409, "Não há equipes disponíveis no momento.")
-  const id = randomUUID()
-  const protocol = `AP-${new Date().getFullYear()}-${id.slice(0, 4).toUpperCase()}`
-  database.transaction(() => {
-    database.prepare(`
-      INSERT INTO support_requests
-        (id, protocol, agent_user_id, status, assigned_team_id, estimated_arrival_minutes, distance_km, created_at)
-      VALUES (?, ?, ?, 'assigned', ?, 4, 1.8, ?)
-    `).run(id, protocol, agent.id, team.id, new Date().toISOString())
-    database.prepare("UPDATE teams SET status = 'en-route' WHERE id = ?").run(team.id)
-  })()
-  response.status(201).json({
-    protocol,
-    status: "assigned",
-    assignedTeamId: team.id,
-    estimatedArrivalMinutes: 4,
-    distanceKm: 1.8,
-  })
-})
-
-app.use((_request, _response, next) => next(new HttpError(404, "Rota não encontrada.")))
-
-app.use((error: unknown, _request: express.Request, response: express.Response, _next: express.NextFunction) => {
-  if (error instanceof HttpError) {
-    response.status(error.status).json({ error: error.message })
-    return
-  }
-  if (error instanceof SyntaxError && "body" in error) {
-    response.status(400).json({ error: "JSON inválido." })
-    return
-  }
-  console.error(error)
-  response.status(500).json({ error: "Erro interno do servidor." })
-})
-
-const server = app.listen(port, "127.0.0.1", () => {
-  console.log(`SOS Mulher API listening on http://127.0.0.1:${port}`)
-})
-
-function shutdown(): void {
-  server.close(() => {
-    database.close()
-    process.exit(0)
-  })
+  if (photo.startsWith(`${userId}/`) && !photo.includes("..") && !photo.includes("\\")) return photo
+  throw new HttpError(400, "Selecione uma nova foto para atualizar a imagem do perfil.")
 }
+const occurrenceResponse = async (o: DbOccurrence, includeVictim = false) => {
+  const result = { id: o.id, victimUserId: o.victim_user_id, status: o.status, createdAt: o.created_at, assignedTeamId: o.assigned_team_id, acceptedAt: o.accepted_at, finishedAt: o.finished_at } as Record<string, unknown>
+  if (includeVictim) { const victim = await userById(o.victim_user_id); result.victim = victim ? await formatUser(victim) : null; result.profile = formatProfile(await victimProfileByUserId(o.victim_user_id)) }
+  return result
+}
+const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: "draft-8", legacyHeaders: false })
+app.get("/api/health", (_req, res) => res.json({ status: "ok", database: "supabase" }))
 
-process.on("SIGINT", shutdown)
-process.on("SIGTERM", shutdown)
+app.post("/api/auth/register", authLimiter, async (req, res) => {
+  const input = parse(registrationSchema, req.body)
+  const duplicate = await selectRows<DbUser>("users", `select=id&cpf=${eq(input.cpf)}&limit=1`)
+  if (duplicate.length) throw new HttpError(409, "Já existe uma conta cadastrada com este CPF.")
+  const id = randomUUID(); const photo = await savePhotoForUser(id, input.photo)
+  const user = await insertRow<DbUser>("users", { id, role: "victim", name: input.name, cpf: input.cpf, password_hash: bcrypt.hashSync(input.password, 12), phone: input.phone, photo: photo ?? null })
+  await insertRow("victim_profiles", { id: randomUUID(), user_id: user.id, address: input.address, district: input.district, city: "Recife", state: "PE", emergency_contact_name: input.emergencyContactName, emergency_contact_phone: input.emergencyContactPhone })
+  res.status(201).json(await sessionResponse(user))
+})
+app.post("/api/auth/login", authLimiter, async (req, res) => {
+  const input = parse(loginSchema, req.body)
+  const row = (await selectRows<DbUser>("users", `select=${userFields},password_hash&cpf=${eq(input.cpf)}&role=${eq(input.role)}&limit=1`))[0]
+  if (!row || !bcrypt.compareSync(input.password, row.password_hash ?? "")) throw new HttpError(401, "CPF ou senha inválidos.")
+  res.json(await sessionResponse(row))
+})
+app.get("/api/auth/me", requireAuth, async (req, res) => { const sessionUser = req.authUser!; const user = await userById(sessionUser.id); if (!user) throw new HttpError(401, "Sessão inválida."); res.json({ user: await formatUser(user), profile: user.role === "victim" ? formatProfile(await victimProfileByUserId(user.id)) : null }) })
+app.patch("/api/profile", requireAuth, requireRole("victim"), async (req, res) => {
+  const input = parse(profileSchema, req.body); const id = req.authUser!.id
+  const users: Record<string, unknown> = {}; for (const f of ["name", "phone"] as const) if (f in input) users[f] = input[f] ?? null
+  if ("photo" in input) users.photo = await savePhotoForUser(id, input.photo) ?? null
+  const profile: Record<string, unknown> = {}; const map: Record<string, keyof typeof input> = { address: "address", district: "district", emergency_contact_name: "emergencyContactName", emergency_contact_phone: "emergencyContactPhone" }
+  for (const [column, field] of Object.entries(map)) if (field in input) profile[column] = input[field]
+  if (Object.keys(users).length) await updateRows("users", `id=${eq(id)}`, users)
+  if (Object.keys(profile).length) await updateRows("victim_profiles", `user_id=${eq(id)}`, profile)
+  const user = await userById(id); res.json({ user: user ? formatUser(user) : null, profile: formatProfile(await victimProfileByUserId(id)) })
+})
+app.get("/api/teams", requireAuth, requireRole("agent"), async (_req, res) => {
+  const rows = await selectRows<{ id: string; name: string; members: string[]; status: TeamStatus; base: string }>("teams", "select=id,name,members,status,base&order=name")
+  res.json(rows)
+})
+app.get("/api/realtime/topic", requireAuth, requireRole("agent"), (_req, res) => {
+  res.json({ topic: occurrenceRealtimeTopic() })
+})
+app.get("/api/occurrences", requireAuth, async (req, res) => {
+  const user = req.authUser!; const query = user.role === "victim" ? `select=*&victim_user_id=${eq(user.id)}` : "select=*"
+  const rows = await selectRows<DbOccurrence>("occurrences", `${query}&order=created_at.desc`)
+  res.json(await Promise.all(rows.map((o) => occurrenceResponse(o, user.role === "agent"))))
+})
+app.post("/api/occurrences", requireAuth, requireRole("victim"), async (req, res) => {
+  const user = req.authUser!; const profile = await victimProfileByUserId(user.id)
+  if (!profile?.address?.trim()) throw new HttpError(400, "Cadastre o endereço da vítima no perfil antes de solicitar ajuda.")
+  const active = await selectRows<DbOccurrence>("occurrences", `select=id&victim_user_id=${eq(user.id)}&status=neq.finished&limit=1`)
+  if (active.length) throw new HttpError(409, "Você já tem um chamado ativo.")
+  const row = await insertRow<DbOccurrence>("occurrences", { id: randomUUID(), victim_user_id: user.id, status: "open", created_at: new Date().toISOString(), latitude: null, longitude: null })
+  void broadcastOccurrenceChange()
+  res.status(201).json(await occurrenceResponse(row))
+})
+app.patch("/api/occurrences/:id/accept", requireAuth, requireRole("agent"), async (req, res) => {
+  const id = z.string().uuid().parse(req.params.id); const occurrence = (await selectRows<DbOccurrence>("occurrences", `select=*&id=${eq(id)}&limit=1`))[0]
+  if (!occurrence) throw new HttpError(404, "Ocorrência não encontrada."); if (occurrence.status !== "open") throw new HttpError(409, "A ocorrência não está mais em aberto.")
+  const team = (await selectRows<{ id: string }>("teams", "select=id&status=eq.available&order=id&limit=1"))[0]; if (!team) throw new HttpError(409, "Não há equipes disponíveis no momento.")
+  const acceptedAt = new Date().toISOString(); const updated = await updateRows<DbOccurrence>("occurrences", `id=${eq(id)}&status=eq.open`, { status: "accepted", assigned_team_id: team.id, accepted_at: acceptedAt })
+  if (!updated.length) throw new HttpError(409, "A ocorrência não está mais em aberto.")
+  await updateRows("teams", `id=${eq(team.id)}`, { status: "en-route" }); void broadcastOccurrenceChange(); res.json(await occurrenceResponse(updated[0], true))
+})
+app.patch("/api/occurrences/:id/finish", requireAuth, requireRole("agent"), async (req, res) => {
+  const id = z.string().uuid().parse(req.params.id); const occurrence = (await selectRows<DbOccurrence>("occurrences", `select=*&id=${eq(id)}&limit=1`))[0]
+  if (!occurrence) throw new HttpError(404, "Ocorrência não encontrada."); if (occurrence.status !== "accepted") throw new HttpError(409, "A ocorrência não está em atendimento.")
+  const updated = await updateRows<DbOccurrence>("occurrences", `id=${eq(id)}&status=eq.accepted`, { status: "finished", finished_at: new Date().toISOString() })
+  if (!updated.length) throw new HttpError(409, "A ocorrência não está em atendimento.")
+  if (occurrence.assigned_team_id) await updateRows("teams", `id=${eq(occurrence.assigned_team_id)}`, { status: "available" })
+  void broadcastOccurrenceChange()
+  res.json(await occurrenceResponse(updated[0], true))
+})
+app.post("/api/support-requests", requireAuth, requireRole("agent"), async (req, res) => {
+  const agent = req.authUser!; const previous = (await selectRows<Record<string, unknown>>("support_requests", `select=id,protocol,status,assigned_team_id,estimated_arrival_minutes,distance_km&agent_user_id=${eq(agent.id)}&order=created_at.desc&limit=1`))[0]
+  if (previous) { res.json({ protocol: previous.protocol, status: previous.status, assignedTeamId: previous.assigned_team_id, estimatedArrivalMinutes: previous.estimated_arrival_minutes, distanceKm: previous.distance_km }); return }
+  const team = (await selectRows<{ id: string }>("teams", "select=id&status=eq.available&order=id&limit=1"))[0]; if (!team) throw new HttpError(409, "Não há equipes disponíveis no momento.")
+  const id = randomUUID(); const protocol = `AP-${new Date().getFullYear()}-${id.slice(0, 4).toUpperCase()}`
+  await insertRow("support_requests", { id, protocol, agent_user_id: agent.id, status: "assigned", assigned_team_id: team.id, estimated_arrival_minutes: 4, distance_km: 1.8, created_at: new Date().toISOString() })
+  await updateRows("teams", `id=${eq(team.id)}`, { status: "en-route" })
+  res.status(201).json({ protocol, status: "assigned", assignedTeamId: team.id, estimatedArrivalMinutes: 4, distanceKm: 1.8 })
+})
+app.use((_req, _res, next) => next(new HttpError(404, "Rota não encontrada.")))
+app.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  if (error instanceof HttpError) { res.status(error.status).json({ error: error.message }); return }
+  if (error instanceof z.ZodError) { res.status(400).json({ error: error.issues[0]?.message ?? "Dados inválidos." }); return }
+  if (error instanceof SyntaxError && "body" in error) { res.status(400).json({ error: "JSON inválido." }); return }
+  console.error(error); res.status(500).json({ error: "Erro interno do servidor." })
+})
+const server = app.listen(port, "127.0.0.1", () => console.log(`SOS Mulher API listening on http://127.0.0.1:${port}`))
+void ensurePrivateProfilePhotoBucket().then(
+  () => console.log("Bucket privado de fotos do Supabase verificado."),
+  () => console.warn("Bucket privado de fotos não pôde ser verificado; o servidor continua disponível."),
+)
+function shutdown(): void { server.close(() => process.exit(0)) }
+process.on("SIGINT", shutdown); process.on("SIGTERM", shutdown)

@@ -4,6 +4,7 @@ import { OccurrenceController } from "../../controllers/occurrence.controller"
 import { Occurrence, OccurrenceStatus, User } from "../../models/app.models"
 import { AppDataService } from "../../services/app-data.service"
 import { AuthController } from "../../controllers/auth.controller"
+import { RealtimeService } from "../../services/realtime.service"
 
 @Component({
   standalone: false,
@@ -14,6 +15,7 @@ export class AgentDashboardPage implements OnInit {
   readonly data = inject(AppDataService)
   private readonly auth = inject(AuthController)
   private readonly router = inject(Router)
+  private readonly realtime = inject(RealtimeService)
 
   readonly filter = signal<OccurrenceStatus>("open")
   readonly user = this.auth.currentUser
@@ -21,11 +23,13 @@ export class AgentDashboardPage implements OnInit {
   readonly browserNotificationSupported = typeof Notification !== "undefined"
   error = ""
   private seenOccurrenceIds: Set<string> | null = null
-  private pollTimer?: number
+  private fallbackTimer?: number
+  private realtimeCleanup?: () => void
+  private viewActive = false
   private alertTimer?: number
   private isRefreshing = false
   private soundEnabled = false
-  private audioContext?: AudioContext
+  private sirenAudio?: HTMLAudioElement
 
   readonly visibleOccurrences = computed(() =>
     this.occurrences.byStatus(this.filter()),
@@ -45,15 +49,31 @@ export class AgentDashboardPage implements OnInit {
   }
 
   ionViewWillEnter(): void {
+    this.viewActive = true
+    void this.connectRealtime()
     void this.refreshOccurrences()
-    this.pollTimer = window.setInterval(() => void this.refreshOccurrences(), 8000)
+    this.fallbackTimer = window.setInterval(() => void this.refreshOccurrences(), 60000)
   }
 
   ionViewWillLeave(): void {
-    if (this.pollTimer !== undefined) window.clearInterval(this.pollTimer)
+    this.viewActive = false
+    if (this.fallbackTimer !== undefined) window.clearInterval(this.fallbackTimer)
     if (this.alertTimer !== undefined) window.clearTimeout(this.alertTimer)
-    this.pollTimer = undefined
+    this.fallbackTimer = undefined
+    this.realtimeCleanup?.()
+    this.realtimeCleanup = undefined
+    this.sirenAudio?.pause()
     this.alertTimer = undefined
+  }
+
+  private async connectRealtime(): Promise<void> {
+    try {
+      const unsubscribe = await this.realtime.subscribeToOccurrenceUpdates(() => void this.refreshOccurrences())
+      if (this.viewActive) this.realtimeCleanup = unsubscribe
+      else unsubscribe()
+    } catch (error) {
+      console.warn("Não foi possível iniciar as atualizações em tempo real; a atualização de contingência continuará ativa.", error)
+    }
   }
 
   private async refreshOccurrences(): Promise<void> {
@@ -113,10 +133,11 @@ export class AgentDashboardPage implements OnInit {
   async enableNotifications(): Promise<void> {
     this.soundEnabled = true
     try {
-      this.audioContext ??= new AudioContext()
-      await this.audioContext.resume()
+      this.sirenAudio ??= new Audio("/assets/audio/sirene-policial.mp3")
+      this.sirenAudio.preload = "auto"
+      this.sirenAudio.load()
     } catch (error) {
-      console.warn("Audio alerts are not available in this browser.", error)
+      console.warn("O áudio de alerta não está disponível neste navegador.", error)
     }
 
     if (!this.browserNotificationSupported) {
@@ -172,28 +193,13 @@ export class AgentDashboardPage implements OnInit {
 
   playSiren(): void {
     try {
-      this.audioContext ??= new AudioContext()
-      const context = this.audioContext
-      void context.resume()
-      const oscillator = context.createOscillator()
-      const gain = context.createGain()
-      oscillator.connect(gain)
-      gain.connect(context.destination)
-      oscillator.type = "sawtooth"
-      oscillator.frequency.setValueAtTime(620, context.currentTime)
-      oscillator.frequency.linearRampToValueAtTime(940, context.currentTime + 0.5)
-      gain.gain.setValueAtTime(0.0001, context.currentTime)
-      gain.gain.exponentialRampToValueAtTime(0.12, context.currentTime + 0.05)
-      gain.gain.setValueAtTime(0.12, context.currentTime + 0.55)
-      gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 1.1)
-      oscillator.start()
-      oscillator.stop(context.currentTime + 1.12)
-      oscillator.onended = () => {
-        oscillator.disconnect()
-        gain.disconnect()
-      }
-    } catch (error) {
-      console.warn("Could not play the emergency alert sound.", error)
+      const audio = this.sirenAudio ??= new Audio("/assets/audio/sirene-policial.mp3")
+      audio.volume = 0.7
+      audio.pause()
+      audio.currentTime = 0
+      void audio.play().catch(() => console.warn("Não foi possível reproduzir o áudio de alerta."))
+    } catch {
+      console.warn("Não foi possível reproduzir o áudio de alerta.")
     }
   }
 }
