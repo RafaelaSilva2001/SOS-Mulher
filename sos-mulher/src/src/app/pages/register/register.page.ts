@@ -1,4 +1,4 @@
-import { Component } from "@angular/core"
+import { Component, inject } from "@angular/core"
 import { HttpErrorResponse } from "@angular/common/http"
 import { Router } from "@angular/router"
 import { AuthController } from "../../controllers/auth.controller"
@@ -9,6 +9,8 @@ import { formatCpf, formatPhone } from "../../utils/masks"
   templateUrl: "./register.page.html",
 })
 export class RegisterPage {
+  private readonly auth = inject(AuthController)
+  private readonly router = inject(Router)
   readonly formatCpf = formatCpf
   name = ""
   cpf = ""
@@ -21,11 +23,6 @@ export class RegisterPage {
   photo?: string
   accepted = false
   error = ""
-
-  constructor(
-    private readonly auth: AuthController,
-    private readonly router: Router,
-  ) {}
 
   get canSubmit(): boolean {
     return Boolean(this.accepted && this.name && this.cpf && this.phone && this.password)

@@ -1,4 +1,4 @@
-import { Component, computed } from "@angular/core"
+import { Component, computed, inject, OnInit } from "@angular/core"
 import { HttpErrorResponse } from "@angular/common/http"
 import { Router } from "@angular/router"
 import { SupportController } from "../../controllers/support.controller"
@@ -8,7 +8,10 @@ import { AppDataService } from "../../services/app-data.service"
   standalone: false,
   templateUrl: "./teams.page.html",
 })
-export class TeamsPage {
+export class TeamsPage implements OnInit {
+  readonly data = inject(AppDataService)
+  readonly support = inject(SupportController)
+  private readonly router = inject(Router)
   readonly available = computed(
     () => this.data.teams().filter((team) => team.status === "available").length,
   )
@@ -19,12 +22,6 @@ export class TeamsPage {
     () => this.data.teams().filter((team) => team.status === "en-route").length,
   )
   error = ""
-
-  constructor(
-    readonly data: AppDataService,
-    readonly support: SupportController,
-    private readonly router: Router,
-  ) {}
 
   ngOnInit(): void {
     void this.data.loadTeams().catch((error: unknown) => {

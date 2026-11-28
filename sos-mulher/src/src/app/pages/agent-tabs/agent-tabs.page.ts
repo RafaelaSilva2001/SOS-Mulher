@@ -1,4 +1,4 @@
-import { Component } from "@angular/core"
+import { Component, inject } from "@angular/core"
 import { Router } from "@angular/router"
 import { AuthController } from "../../controllers/auth.controller"
 
@@ -7,10 +7,8 @@ import { AuthController } from "../../controllers/auth.controller"
   templateUrl: "./agent-tabs.page.html",
 })
 export class AgentTabsPage {
-  constructor(
-    private readonly auth: AuthController,
-    private readonly router: Router,
-  ) {}
+  private readonly auth = inject(AuthController)
+  private readonly router = inject(Router)
 
   logout(): void {
     this.auth.logout()

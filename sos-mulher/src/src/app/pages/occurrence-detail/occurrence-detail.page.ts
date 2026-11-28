@@ -1,4 +1,4 @@
-import { Component, computed } from "@angular/core"
+import { Component, computed, inject, OnInit } from "@angular/core"
 import { HttpErrorResponse } from "@angular/common/http"
 import { ActivatedRoute, Router } from "@angular/router"
 import { OccurrenceController } from "../../controllers/occurrence.controller"
@@ -7,7 +7,10 @@ import { OccurrenceController } from "../../controllers/occurrence.controller"
   standalone: false,
   templateUrl: "./occurrence-detail.page.html",
 })
-export class OccurrenceDetailPage {
+export class OccurrenceDetailPage implements OnInit {
+  private readonly route = inject(ActivatedRoute)
+  private readonly router = inject(Router)
+  private readonly occurrences = inject(OccurrenceController)
   private readonly id = this.route.snapshot.paramMap.get("id") ?? ""
   error = ""
   readonly occurrence = computed(() =>
@@ -15,12 +18,6 @@ export class OccurrenceDetailPage {
   )
   readonly victim = computed(() => this.occurrence()?.victim)
   readonly profile = computed(() => this.occurrence()?.profile)
-
-  constructor(
-    private readonly route: ActivatedRoute,
-    private readonly router: Router,
-    private readonly occurrences: OccurrenceController,
-  ) {}
 
   ngOnInit(): void {
     void this.occurrences.load().catch((error: unknown) => {

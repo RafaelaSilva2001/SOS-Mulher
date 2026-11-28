@@ -52,8 +52,8 @@ database.exec(`
     victim_user_id TEXT NOT NULL REFERENCES users(id),
     status TEXT NOT NULL CHECK (status IN ('open', 'accepted', 'finished')),
     created_at TEXT NOT NULL,
-    latitude REAL NOT NULL,
-    longitude REAL NOT NULL,
+    latitude REAL,
+    longitude REAL,
     assigned_team_id TEXT REFERENCES teams(id),
     accepted_at TEXT,
     finished_at TEXT
@@ -71,6 +71,56 @@ database.exec(`
     created_at TEXT NOT NULL
   );
 `)
+
+interface OccurrenceTableColumn {
+  name: string
+  notnull: number
+}
+
+const occurrenceColumns = database
+  .prepare("PRAGMA table_info(occurrences)")
+  .all() as OccurrenceTableColumn[]
+const hasRequiredCoordinates = occurrenceColumns.some(
+  (column) => (column.name === "latitude" || column.name === "longitude") && column.notnull === 1,
+)
+
+if (hasRequiredCoordinates) {
+  database.pragma("foreign_keys = OFF")
+  try {
+    database.exec("BEGIN IMMEDIATE")
+    database.exec(`
+      CREATE TABLE occurrences_without_required_coordinates (
+        id TEXT PRIMARY KEY,
+        victim_user_id TEXT NOT NULL REFERENCES users(id),
+        status TEXT NOT NULL CHECK (status IN ('open', 'accepted', 'finished')),
+        created_at TEXT NOT NULL,
+        latitude REAL,
+        longitude REAL,
+        assigned_team_id TEXT REFERENCES teams(id),
+        accepted_at TEXT,
+        finished_at TEXT
+      );
+      INSERT INTO occurrences_without_required_coordinates
+        (id, victim_user_id, status, created_at, latitude, longitude, assigned_team_id, accepted_at, finished_at)
+      SELECT id, victim_user_id, status, created_at, latitude, longitude, assigned_team_id, accepted_at, finished_at
+      FROM occurrences;
+      DROP TABLE occurrences;
+      ALTER TABLE occurrences_without_required_coordinates RENAME TO occurrences;
+      CREATE INDEX IF NOT EXISTS occurrences_status_created
+        ON occurrences(status, created_at);
+    `)
+    database.exec("COMMIT")
+  } catch (error) {
+    try {
+      database.exec("ROLLBACK")
+    } catch {
+      // The migration may already have rolled back.
+    }
+    throw error
+  } finally {
+    database.pragma("foreign_keys = ON")
+  }
+}
 
 const seedTeams = [
   { id: "alpha", name: "Equipe Alfa", members: ["Agente Lima", "Agente Souza"], status: "available", base: "Central Recife" },

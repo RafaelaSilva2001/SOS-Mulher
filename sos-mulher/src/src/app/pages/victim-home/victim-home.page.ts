@@ -1,4 +1,4 @@
-import { Component, computed, signal } from "@angular/core"
+import { Component, computed, inject, OnInit, signal } from "@angular/core"
 import { HttpErrorResponse } from "@angular/common/http"
 import { Router } from "@angular/router"
 import { AuthController } from "../../controllers/auth.controller"
@@ -8,18 +8,16 @@ import { OccurrenceController } from "../../controllers/occurrence.controller"
   standalone: false,
   templateUrl: "./victim-home.page.html",
 })
-export class VictimHomePage {
+export class VictimHomePage implements OnInit {
+  private readonly auth = inject(AuthController)
+  private readonly occurrences = inject(OccurrenceController)
+  private readonly router = inject(Router)
+
   readonly user = this.auth.currentUser
   readonly occurrence = this.occurrences.currentVictimOccurrence
   readonly loading = signal(false)
   readonly firstName = computed(() => this.user()?.name.split(" ")[0] ?? "")
   error = ""
-
-  constructor(
-    private readonly auth: AuthController,
-    private readonly occurrences: OccurrenceController,
-    private readonly router: Router,
-  ) {}
 
   ngOnInit(): void {
     void this.occurrences.load().catch((error: unknown) => {
@@ -62,6 +60,6 @@ export class VictimHomePage {
   statusDescription(status: string): string {
     if (status === "accepted") return "Uma equipe confirmou o chamado e está indo até você."
     if (status === "finished") return "A equipe confirmou a conclusão do atendimento."
-    return "Sua localização está sendo compartilhada com a central."
+    return "O endereço cadastrado no seu perfil foi enviado à central."
   }
 }

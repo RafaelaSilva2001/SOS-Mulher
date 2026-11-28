@@ -5,7 +5,7 @@
   "homepage": "https://ionicframework.com/",
   "scripts": {
     "ng": "ng",
-    "start": "concurrently -k -n API,APP \"npm --prefix backend run dev\" \"ng serve --port 8100 --proxy-config proxy.conf.json\"",
+    "start": "concurrently -n API,APP \"npm --prefix backend run dev\" \"ng serve --port 8101 --proxy-config proxy.conf.json\"",
     "start:api": "npm --prefix backend run dev",
     "build": "ng build",
     "build:api": "npm --prefix backend run build",

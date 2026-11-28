@@ -1,13 +1,12 @@
-import { Injectable, signal } from "@angular/core"
+import { inject, Injectable, signal } from "@angular/core"
 import { Occurrence, Team } from "../models/app.models"
 import { ApiService } from "./api.service"
 
 @Injectable({ providedIn: "root" })
 export class AppDataService {
+  private readonly api = inject(ApiService)
   readonly teams = signal<Team[]>([])
   readonly occurrences = signal<Occurrence[]>([])
-
-  constructor(private readonly api: ApiService) {}
 
   async loadTeams(): Promise<void> {
     this.teams.set(await this.api.teams())

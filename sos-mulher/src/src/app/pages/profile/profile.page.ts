@@ -1,15 +1,17 @@
-import { Component, effect } from "@angular/core"
+import { Component, effect, inject } from "@angular/core"
 import { HttpErrorResponse } from "@angular/common/http"
 import { AuthController } from "../../controllers/auth.controller"
-import { formatPhone } from "../../utils/masks"
+import { formatCpf, formatPhone } from "../../utils/masks"
 
 @Component({
   standalone: false,
   templateUrl: "./profile.page.html",
 })
 export class ProfilePage {
+  private readonly auth = inject(AuthController)
   editing = false
   name = ""
+  cpf = ""
   phone = ""
   photo = ""
   address = ""
@@ -17,13 +19,13 @@ export class ProfilePage {
   emergencyName = ""
   emergencyPhone = ""
   error = ""
-
-  constructor(private readonly auth: AuthController) {
+  constructor() {
     effect(() => {
       const user = this.auth.currentUser()
       const profile = this.auth.victimProfile()
       if (!user || !profile) return
       this.name = user.name
+      this.cpf = formatCpf(user.cpf)
       this.phone = user.phone
       this.photo = user.photo ?? ""
       this.address = profile.address

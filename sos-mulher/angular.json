@@ -80,7 +80,7 @@
           "options": {
             "tsConfig": "tsconfig.spec.json",
             "buildTarget": "::development",
-            "setupFiles": ["src/test-setup.ts"]
+            "setupFiles": ["src/src/test-setup.ts"]
           },
           "configurations": {
             "ci": {

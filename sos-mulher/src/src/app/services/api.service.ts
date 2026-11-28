@@ -1,5 +1,5 @@
 import { HttpClient, HttpHeaders } from "@angular/common/http"
-import { Injectable } from "@angular/core"
+import { inject, Injectable } from "@angular/core"
 import { firstValueFrom } from "rxjs"
 import {
   AuthSession,
@@ -18,9 +18,8 @@ interface SessionProfile {
 
 @Injectable({ providedIn: "root" })
 export class ApiService {
+  private readonly http = inject(HttpClient)
   private readonly baseUrl = "/api"
-
-  constructor(private readonly http: HttpClient) {}
 
   login(role: string, cpf: string, password: string): Promise<AuthSession> {
     return firstValueFrom(
@@ -63,11 +62,11 @@ export class ApiService {
     )
   }
 
-  createOccurrence(latitude: number, longitude: number): Promise<Occurrence> {
+  createOccurrence(): Promise<Occurrence> {
     return firstValueFrom(
       this.http.post<Occurrence>(
         `${this.baseUrl}/occurrences`,
-        { latitude, longitude },
+        {},
         { headers: this.authHeaders() },
       ),
     )

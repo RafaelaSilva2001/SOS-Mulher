@@ -59,11 +59,6 @@ const profileSchema = z.object({
   emergencyContactPhone: z.string().max(30).optional(),
 }).refine((value) => Object.keys(value).length > 0, "Informe ao menos um campo.")
 
-const coordinateSchema = z.object({
-  latitude: z.number().finite().min(-90).max(90),
-  longitude: z.number().finite().min(-180).max(180),
-})
-
 function parse<T>(schema: z.ZodType<T>, body: unknown): T {
   const result = schema.safeParse(body)
   if (!result.success) {
@@ -98,16 +93,14 @@ function sessionResponse(user: AuthUser) {
 function occurrenceById(id: string, includeVictim: boolean) {
   const occurrence = database.prepare(`
     SELECT id, victim_user_id AS victimUserId, status, created_at AS createdAt,
-      latitude, longitude, assigned_team_id AS assignedTeamId,
-      accepted_at AS acceptedAt, finished_at AS finishedAt
+      assigned_team_id AS assignedTeamId, accepted_at AS acceptedAt,
+      finished_at AS finishedAt
     FROM occurrences WHERE id = ?
   `).get(id) as {
     id: string
     victimUserId: string
     status: OccurrenceStatus
     createdAt: string
-    latitude: number
-    longitude: number
     assignedTeamId?: string
     acceptedAt?: string
     finishedAt?: string
@@ -224,8 +217,11 @@ app.get("/api/occurrences", requireAuth, (request, response) => {
 })
 
 app.post("/api/occurrences", requireAuth, requireRole("victim"), (request, response) => {
-  const { latitude, longitude } = parse(coordinateSchema, request.body)
   const user = request.authUser!
+  const profile = victimProfileByUserId(user.id) as { address?: string } | undefined
+  if (!profile?.address?.trim()) {
+    throw new HttpError(400, "Cadastre o endereço da vítima no perfil antes de solicitar ajuda.")
+  }
   const active = database.prepare(`
     SELECT id FROM occurrences
     WHERE victim_user_id = ? AND status != 'finished'
@@ -236,8 +232,8 @@ app.post("/api/occurrences", requireAuth, requireRole("victim"), (request, respo
   const id = randomUUID()
   database.prepare(`
     INSERT INTO occurrences (id, victim_user_id, status, created_at, latitude, longitude)
-    VALUES (?, ?, 'open', ?, ?, ?)
-  `).run(id, user.id, new Date().toISOString(), latitude, longitude)
+    VALUES (?, ?, 'open', ?, NULL, NULL)
+  `).run(id, user.id, new Date().toISOString())
   response.status(201).json(occurrenceById(id, false))
 })
 

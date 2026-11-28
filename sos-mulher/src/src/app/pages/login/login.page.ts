@@ -1,4 +1,4 @@
-import { Component } from "@angular/core"
+import { Component, inject } from "@angular/core"
 import { HttpErrorResponse } from "@angular/common/http"
 import { Router } from "@angular/router"
 import { AuthController } from "../../controllers/auth.controller"
@@ -10,15 +10,12 @@ import { formatCpf } from "../../utils/masks"
   templateUrl: "./login.page.html",
 })
 export class LoginPage {
+  private readonly auth = inject(AuthController)
+  private readonly router = inject(Router)
   role: UserRole = "victim"
   cpf = "123.456.789-00"
   password = "12345678"
   error = ""
-
-  constructor(
-    private readonly auth: AuthController,
-    private readonly router: Router,
-  ) {}
 
   selectRole(role: UserRole): void {
     this.error = ""
