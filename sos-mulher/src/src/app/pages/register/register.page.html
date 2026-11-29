@@ -23,17 +23,17 @@
       </label>
 
       <h2>1. Informações pessoais</h2>
-      <ion-input label="Nome completo" labelPlacement="stacked" fill="outline" [(ngModel)]="name" />
-      <ion-input class="field-gap" label="CPF" labelPlacement="stacked" fill="outline" maxlength="14" [(ngModel)]="cpf" (ionInput)="cpf = formatCpfValue($event)" />
-      <ion-input class="field-gap" label="Telefone" labelPlacement="stacked" fill="outline" maxlength="15" [(ngModel)]="phone" (ionInput)="phone = formatPhoneValue($event)" />
+      <ion-input label="Nome completo" labelPlacement="stacked" fill="outline" [(ngModel)]="name" required />
+      <ion-input class="field-gap" label="CPF" labelPlacement="stacked" fill="outline" maxlength="14" inputmode="numeric" autocomplete="off" [(ngModel)]="cpf" (ionInput)="cpf = formatCpfValue($event)" required />
+      <ion-input class="field-gap" label="Telefone" labelPlacement="stacked" fill="outline" maxlength="15" inputmode="tel" autocomplete="tel" [(ngModel)]="phone" (ionInput)="phone = formatPhoneValue($event)" required />
 
       <h2>2. Endereço residencial</h2>
-      <ion-input label="Endereço" labelPlacement="stacked" fill="outline" [(ngModel)]="address" />
-      <ion-input class="field-gap" label="Bairro" labelPlacement="stacked" fill="outline" [(ngModel)]="district" />
+      <ion-input label="Endereço" labelPlacement="stacked" fill="outline" [(ngModel)]="address" autocomplete="street-address" required />
+      <ion-input class="field-gap" label="Bairro" labelPlacement="stacked" fill="outline" [(ngModel)]="district" required />
 
       <h2>3. Contato de emergência</h2>
-      <ion-input label="Nome do contato" labelPlacement="stacked" fill="outline" [(ngModel)]="emergencyName" />
-      <ion-input class="field-gap" label="Telefone do contato" labelPlacement="stacked" fill="outline" maxlength="15" [(ngModel)]="emergencyPhone" (ionInput)="emergencyPhone = formatPhoneValue($event)" />
+      <ion-input label="Nome do contato" labelPlacement="stacked" fill="outline" [(ngModel)]="emergencyName" required />
+      <ion-input class="field-gap" label="Telefone do contato" labelPlacement="stacked" fill="outline" maxlength="15" inputmode="tel" [(ngModel)]="emergencyPhone" (ionInput)="emergencyPhone = formatPhoneValue($event)" required />
 
       <h2>4. Acesso seguro</h2>
       <ion-input label="Senha" labelPlacement="stacked" fill="outline" type="password" [(ngModel)]="password" />

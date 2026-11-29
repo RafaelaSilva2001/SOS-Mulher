@@ -26,6 +26,11 @@
         </div>
       }
       @if (error) { <p class="form-error" role="status">{{ error }}</p> }
+      @if (loading()) {
+        <p class="form-progress" role="status" aria-live="polite">
+          <ion-spinner name="crescent" aria-hidden="true" /> Atualizando chamados…
+        </p>
+      }
       <div class="section-heading"><div><p class="eyebrow">Ocorrências</p><h2>Chamados recentes</h2></div></div>
       <ion-segment [value]="filter()" (ionChange)="changeFilter($event)">
         <ion-segment-button value="open">Em aberto</ion-segment-button>

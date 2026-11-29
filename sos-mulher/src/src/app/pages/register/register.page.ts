@@ -26,7 +26,17 @@ export class RegisterPage {
   submitting = false
 
   get canSubmit(): boolean {
-    return Boolean(this.accepted && this.name && this.cpf && this.phone && this.password)
+    return Boolean(
+      this.accepted
+      && this.name.trim().length >= 3
+      && this.cpf.replace(/\D/g, "").length === 11
+      && this.phone.replace(/\D/g, "").length >= 10
+      && this.address.trim()
+      && this.district.trim()
+      && this.emergencyName.trim()
+      && this.emergencyPhone.replace(/\D/g, "").length >= 10
+      && this.password.trim().length >= 6
+    )
   }
 
   formatCpfValue(event: CustomEvent): string {

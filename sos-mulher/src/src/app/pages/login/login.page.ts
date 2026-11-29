@@ -16,6 +16,13 @@ export class LoginPage {
   cpf = ""
   password = ""
   error = ""
+  submitting = false
+
+  get canSubmit(): boolean {
+    return this.cpf.replace(/\D/g, "").length === 11
+      && this.password.trim().length >= 6
+      && !this.submitting
+  }
 
   selectRole(role: UserRole): void {
     this.error = ""
@@ -27,7 +34,9 @@ export class LoginPage {
   }
 
   async login(): Promise<void> {
+    if (!this.canSubmit || this.submitting) return
     this.error = ""
+    this.submitting = true
     try {
       if (!(await this.auth.login(this.role, this.cpf, this.password))) {
         this.error = "CPF ou senha não encontrados para este perfil."
@@ -41,6 +50,8 @@ export class LoginPage {
       this.error = error instanceof HttpErrorResponse
         ? error.error?.error ?? "Não foi possível acessar o servidor."
         : "Não foi possível concluir o login."
+    } finally {
+      this.submitting = false
     }
   }
 

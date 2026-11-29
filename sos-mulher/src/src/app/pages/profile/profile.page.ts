@@ -20,6 +20,7 @@ export class ProfilePage {
   emergencyName = ""
   emergencyPhone = ""
   error = ""
+  saving = false
   private editSnapshot?: { name: string; phone: string; photo: string; address: string; district: string; emergencyName: string; emergencyPhone: string }
   constructor() {
     effect(() => {
@@ -68,6 +69,7 @@ export class ProfilePage {
     }
     if (this.editing) {
       this.error = ""
+      this.saving = true
       try {
         await this.auth.updateVictim(
           { name: this.name, phone: this.phone, photo: this.selectedPhoto },
@@ -86,6 +88,8 @@ export class ProfilePage {
           ? error.error?.error ?? "Não foi possível acessar o servidor."
           : "Não foi possível salvar as alterações."
         return
+      } finally {
+        this.saving = false
       }
     }
     this.editing = !this.editing

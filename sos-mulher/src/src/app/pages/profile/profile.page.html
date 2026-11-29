@@ -15,7 +15,8 @@
     </section>
 
     <section class="surface form-surface">
-      @if (error) { <p class="form-error" role="alert">{{ error }}</p> }
+      @if (error) { <p class="form-error" role="alert" aria-live="assertive">{{ error }}</p> }
+      @if (saving) { <p class="form-progress" role="status" aria-live="polite">Salvando suas alterações…</p> }
       <div class="section-heading"><h2>Informações pessoais</h2></div>
       <ion-input label="Nome completo" labelPlacement="stacked" fill="outline" [(ngModel)]="name" [disabled]="!editing" />
       <ion-input class="field-gap" label="CPF" labelPlacement="stacked" fill="outline" [ngModel]="cpf" disabled />
@@ -29,8 +30,13 @@
       <ion-input label="Nome do contato" labelPlacement="stacked" fill="outline" [(ngModel)]="emergencyName" [disabled]="!editing" />
       <ion-input class="field-gap" label="Telefone do contato" labelPlacement="stacked" fill="outline" [(ngModel)]="emergencyPhone" [disabled]="!editing" (ionInput)="emergencyPhone = maskPhone($event)" />
 
-      <ion-button expand="block" (click)="toggleEdit()">
-        {{ editing ? "Salvar alterações" : "Editar perfil" }}
+      <ion-button expand="block" [disabled]="saving" [attr.aria-busy]="saving" (click)="toggleEdit()">
+        @if (saving) {
+          <ion-spinner name="crescent" aria-hidden="true" />
+          <span>Salvando…</span>
+        } @else {
+          {{ editing ? "Salvar alterações" : "Editar perfil" }}
+        }
       </ion-button>
       @if (editing) {
         <ion-button expand="block" fill="clear" color="medium" (click)="cancelEdit()">Cancelar edição</ion-button>

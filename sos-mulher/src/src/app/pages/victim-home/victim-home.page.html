@@ -6,7 +6,10 @@
         <div><strong>Cadastro realizado com sucesso.</strong><p>Seu perfil já está pronto para uso.</p></div>
       </section>
     }
-    @if (error) { <p class="form-error" role="alert">{{ error }}</p> }
+    @if (error) {
+      <p class="form-error" role="alert" aria-live="assertive">{{ error }}</p>
+      <ion-button fill="outline" expand="block" (click)="loadOccurrences()">Tentar novamente</ion-button>
+    }
     <header class="topbar">
       <div class="brand compact">
         <div class="brand-mark"><ion-icon name="shield-checkmark-outline" /></div>

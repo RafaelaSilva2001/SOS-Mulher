@@ -20,6 +20,7 @@ export class AgentDashboardPage implements OnInit {
   readonly filter = signal<OccurrenceStatus>("open")
   readonly user = this.auth.currentUser
   readonly alertMessage = signal("")
+  readonly loading = signal(false)
   readonly browserNotificationSupported = typeof Notification !== "undefined"
   error = ""
   private seenOccurrenceIds: Set<string> | null = null
@@ -79,6 +80,7 @@ export class AgentDashboardPage implements OnInit {
   private async refreshOccurrences(): Promise<void> {
     if (this.isRefreshing) return
     this.isRefreshing = true
+    this.loading.set(true)
     try {
       await this.occurrences.load()
       this.error = ""
@@ -98,6 +100,7 @@ export class AgentDashboardPage implements OnInit {
       this.error = "Não foi possível atualizar os chamados. Verifique a conexão."
     } finally {
       this.isRefreshing = false
+      this.loading.set(false)
     }
   }
 
