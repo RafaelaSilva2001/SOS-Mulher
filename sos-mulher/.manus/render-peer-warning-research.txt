@@ -1,0 +1,13 @@
+Research notes for Render/Supabase dependency warning (2026-11-29)
+
+- Render Blueprint reference: https://render.com/docs/blueprint-spec
+  Blueprint describes services, rootDir, buildCommand, startCommand, healthCheckPath, and envVars.
+- Render monorepo support: https://render.com/docs/monorepo-support
+  rootDir is relative to repository root; service commands execute relative to rootDir.
+- Render static sites: https://render.com/docs/static-sites
+  Static sites support rewrite/redirect rules; single Node web service can also host built SPA assets with Express.
+- Supabase package metadata for @supabase/server@1.9.2: https://registry.npmjs.org/%40supabase%2Fserver/1.9.2
+  Package declares peerDependencies @supabase/supabase-js ^2.0.0 and engines node >=22.
+- Supabase JavaScript docs: https://supabase.com/docs/reference/javascript/installing
+  The JS client package is @supabase/supabase-js; docs mention server use options.
+- Repo diagnosis: repository-root package.json declares @supabase/server ^1.9.2 but not @supabase/supabase-js; app package under sos-mulher declares @supabase/supabase-js ^2.119.2. Render Blueprint rootDir is sos-mulher, so app service uses the inner manifest. npm root tree in the outer workspace shows @supabase/server@1.9.2 with @supabase/supabase-js@2.119.2, whereas Yarn's classic peer warning can occur because the peer is not declared directly in outer package.json.

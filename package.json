@@ -9,6 +9,7 @@
     "test": "npm --prefix sos-mulher test -- --watch=false"
   },
   "dependencies": {
-    "@supabase/server": "^1.9.2"
+    "@supabase/server": "^1.9.2",
+    "@supabase/supabase-js": "^2.119.2"
   }
 }
