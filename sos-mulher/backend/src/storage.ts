@@ -39,7 +39,10 @@ export async function ensurePrivateProfilePhotoBucket(): Promise<void> {
     if (config.public !== false) throw new Error("O bucket de fotos existente precisa ser privado.")
     return
   }
-  if (existing.status !== 404) throw new Error("Não foi possível verificar o bucket privado de fotos.")
+  const existingError = await existing.json().catch(() => null) as { message?: string; error?: string } | null
+  const bucketMissing = existing.status === 404 ||
+    (existing.status === 400 && (existingError?.message === "Bucket not found" || existingError?.error === "Bucket not found"))
+  if (!bucketMissing) throw new Error("Não foi possível verificar o bucket privado de fotos.")
 
   const created = await fetch(`${supabaseUrl}/storage/v1/bucket`, {
     method: "POST",

@@ -30,6 +30,10 @@ export class OccurrenceController {
   async requestHelp(): Promise<Occurrence | undefined> {
     const user = this.auth.currentUser()
     if (!user || user.role !== "victim") return
+    const active = this.occurrences().find(
+      (item) => item.victimUserId === user.id && item.status !== "finished",
+    )
+    if (active) return active
     const occurrence = await this.api.createOccurrence()
     this.data.upsertOccurrence(occurrence)
     return occurrence

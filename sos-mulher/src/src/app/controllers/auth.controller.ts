@@ -97,7 +97,7 @@ export class AuthController {
         return { user: session.user, profile: session.profile ?? null }
       }
     } catch (error) {
-      console.error("Could not restore the saved session.", error)
+      console.error("Não foi possível restaurar a sessão salva.", error)
     }
     localStorage.removeItem(TOKEN_KEY)
     localStorage.removeItem(SESSION_KEY)

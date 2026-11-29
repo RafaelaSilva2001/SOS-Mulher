@@ -43,7 +43,7 @@ export class AgentDashboardPage implements OnInit {
 
   ngOnInit(): void {
     void this.data.loadTeams().catch((error: unknown) => {
-      console.error("Could not load agent teams.", error)
+      console.error("Não foi possível carregar as equipes da central.", error)
       this.error = "Não foi possível carregar os dados da central."
     })
   }
@@ -94,7 +94,7 @@ export class AgentDashboardPage implements OnInit {
       this.seenOccurrenceIds = new Set(current.map((item) => item.id))
       if (newAlerts.length > 0) this.notifyNewOccurrences(newAlerts)
     } catch (error) {
-      console.error("Could not refresh agent occurrences.", error)
+      console.error("Não foi possível atualizar os chamados da central.", error)
       this.error = "Não foi possível atualizar os chamados. Verifique a conexão."
     } finally {
       this.isRefreshing = false
@@ -125,7 +125,7 @@ export class AgentDashboardPage implements OnInit {
           notification.close()
         }
       } catch (error) {
-        console.warn("Could not display a browser notification.", error)
+        console.warn("Não foi possível exibir uma notificação do navegador.", error)
       }
     }
   }
@@ -153,7 +153,7 @@ export class AgentDashboardPage implements OnInit {
           this.alertMessage.set("Som ativado. Permita notificações do navegador para receber avisos do sistema.")
         }
       } catch (error) {
-        console.warn("Browser notification permission could not be requested.", error)
+        console.warn("Não foi possível solicitar a permissão para notificações do navegador.", error)
         this.alertMessage.set("Som ativado; notificações do navegador indisponíveis neste ambiente.")
       }
     }

@@ -20,6 +20,7 @@ export class ProfilePage {
   emergencyName = ""
   emergencyPhone = ""
   error = ""
+  private editSnapshot?: { name: string; phone: string; photo: string; address: string; district: string; emergencyName: string; emergencyPhone: string }
   constructor() {
     effect(() => {
       const user = this.auth.currentUser()
@@ -56,6 +57,15 @@ export class ProfilePage {
   }
 
   async toggleEdit(): Promise<void> {
+    if (!this.editing) {
+      this.editSnapshot = {
+        name: this.name, phone: this.phone, photo: this.photo, address: this.address,
+        district: this.district, emergencyName: this.emergencyName, emergencyPhone: this.emergencyPhone,
+      }
+      this.editing = true
+      this.error = ""
+      return
+    }
     if (this.editing) {
       this.error = ""
       try {
@@ -69,8 +79,9 @@ export class ProfilePage {
           },
         )
         this.selectedPhoto = undefined
+        this.editSnapshot = undefined
       } catch (error) {
-        console.error("Profile update failed.", error)
+        console.error("Falha ao atualizar o perfil.", error)
         this.error = error instanceof HttpErrorResponse
           ? error.error?.error ?? "Não foi possível acessar o servidor."
           : "Não foi possível salvar as alterações."
@@ -78,5 +89,21 @@ export class ProfilePage {
       }
     }
     this.editing = !this.editing
+  }
+
+  cancelEdit(): void {
+    if (this.editSnapshot) {
+      this.name = this.editSnapshot.name
+      this.phone = this.editSnapshot.phone
+      this.photo = this.editSnapshot.photo
+      this.address = this.editSnapshot.address
+      this.district = this.editSnapshot.district
+      this.emergencyName = this.editSnapshot.emergencyName
+      this.emergencyPhone = this.editSnapshot.emergencyPhone
+    }
+    this.selectedPhoto = undefined
+    this.editSnapshot = undefined
+    this.error = ""
+    this.editing = false
   }
 }

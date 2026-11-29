@@ -20,7 +20,7 @@ export class SupportStatusPage {
   constructor() {
     if (this.support.request().status === "idle") {
       void this.support.requestSupport().catch((error: unknown) => {
-        console.error("Could not request support.", error)
+        console.error("Não foi possível solicitar apoio.", error)
         this.error = error instanceof HttpErrorResponse
           ? error.error?.error ?? "Não foi possível acessar o servidor."
           : "Não foi possível solicitar apoio."

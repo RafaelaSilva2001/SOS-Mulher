@@ -32,6 +32,9 @@
       <ion-button expand="block" (click)="toggleEdit()">
         {{ editing ? "Salvar alterações" : "Editar perfil" }}
       </ion-button>
+      @if (editing) {
+        <ion-button expand="block" fill="clear" color="medium" (click)="cancelEdit()">Cancelar edição</ion-button>
+      }
     </section>
   </main>
 </ion-content>

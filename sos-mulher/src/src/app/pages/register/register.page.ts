@@ -23,6 +23,7 @@ export class RegisterPage {
   photo?: string
   accepted = false
   error = ""
+  submitting = false
 
   get canSubmit(): boolean {
     return Boolean(this.accepted && this.name && this.cpf && this.phone && this.password)
@@ -51,7 +52,9 @@ export class RegisterPage {
   }
 
   async submit(): Promise<void> {
+    if (!this.canSubmit || this.submitting) return
     this.error = ""
+    this.submitting = true
     try {
       await this.auth.registerVictim({
         name: this.name,
@@ -65,12 +68,18 @@ export class RegisterPage {
         emergencyContactPhone: this.emergencyPhone,
         accepted: true,
       })
+      sessionStorage.setItem("sos-mulher-cadastro-sucesso", "1")
       await this.router.navigateByUrl("/vitima/inicio")
     } catch (error) {
-      console.error("Registration failed.", error)
-      this.error = error instanceof HttpErrorResponse
-        ? error.error?.error ?? "Não foi possível acessar o servidor."
-        : "Não foi possível concluir o cadastro."
+      console.error("Falha ao concluir o cadastro.", error)
+      const serverMessage = error instanceof HttpErrorResponse ? error.error?.error : undefined
+      this.error = typeof serverMessage === "string"
+        ? serverMessage
+        : error instanceof HttpErrorResponse && error.status === 0
+          ? "Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente."
+          : "Não foi possível concluir o cadastro. Tente novamente."
+    } finally {
+      this.submitting = false
     }
   }
 }

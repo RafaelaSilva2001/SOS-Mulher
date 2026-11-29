@@ -16,28 +16,38 @@ export class VictimHomePage implements OnInit {
   readonly user = this.auth.currentUser
   readonly occurrence = this.occurrences.currentVictimOccurrence
   readonly loading = signal(false)
+  readonly requesting = signal(false)
+  readonly registrationSuccess = signal(false)
   readonly firstName = computed(() => this.user()?.name.split(" ")[0] ?? "")
   error = ""
 
   ngOnInit(): void {
-    void this.occurrences.load().catch((error: unknown) => {
-      console.error("Could not load occurrences.", error)
-      this.error = "Não foi possível carregar seus chamados."
-    })
+    if (sessionStorage.getItem("sos-mulher-cadastro-sucesso") === "1") {
+      sessionStorage.removeItem("sos-mulher-cadastro-sucesso")
+      this.registrationSuccess.set(true)
+    }
+    this.loading.set(true)
+    void this.occurrences.load()
+      .catch((error: unknown) => {
+        console.error("Não foi possível carregar os chamados.", error)
+        this.error = "Não foi possível carregar seus chamados. Verifique sua conexão e tente novamente."
+      })
+      .finally(() => this.loading.set(false))
   }
 
   async requestHelp(): Promise<void> {
+    if (this.requesting() || this.occurrence()) return
     this.error = ""
-    this.loading.set(true)
+    this.requesting.set(true)
     try {
       await this.occurrences.requestHelp()
     } catch (error) {
-      console.error("Help request failed.", error)
+      console.error("Falha ao solicitar ajuda.", error)
       this.error = error instanceof HttpErrorResponse
         ? error.error?.error ?? "Não foi possível acessar o servidor."
         : error instanceof Error ? error.message : "Não foi possível solicitar ajuda."
     } finally {
-      this.loading.set(false)
+      this.requesting.set(false)
     }
   }
 

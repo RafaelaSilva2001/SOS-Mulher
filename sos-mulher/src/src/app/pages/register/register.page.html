@@ -38,8 +38,12 @@
       <h2>4. Acesso seguro</h2>
       <ion-input label="Senha" labelPlacement="stacked" fill="outline" type="password" [(ngModel)]="password" />
       <label class="consent"><ion-checkbox [(ngModel)]="accepted" /> Autorizo o envio dos meus dados ao acionar o socorro.</label>
-      @if (error) { <p class="form-error" role="alert">{{ error }}</p> }
-      <ion-button expand="block" [disabled]="!canSubmit" (click)="submit()">Criar cadastro seguro</ion-button>
+      @if (error) { <p class="form-error" role="alert" aria-live="assertive" aria-atomic="true">{{ error }}</p> }
+      @if (submitting) { <p class="form-progress" role="status" aria-live="polite" aria-atomic="true">Enviando seu cadastro com segurança. Aguarde e não feche esta tela.</p> }
+      <ion-button expand="block" [disabled]="!canSubmit || submitting" [attr.aria-busy]="submitting" (click)="submit()">
+        @if (submitting) { <ion-spinner name="crescent" aria-hidden="true" /> <span>Enviando cadastro…</span> }
+        @else { <span>Criar cadastro seguro</span> }
+      </ion-button>
     </section>
   </main>
 </ion-content>

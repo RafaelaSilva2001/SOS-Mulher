@@ -80,7 +80,7 @@ export class ActionNotificationInterceptor implements HttpInterceptor {
       buttons: [{ text: "Fechar", role: "cancel" }],
       cssClass: "action-feedback-toast",
     }).then((toast) => toast.present()).catch((error: unknown) => {
-      console.error("Could not display the action notification.", error)
+      console.error("Não foi possível exibir a notificação da ação.", error)
     })
   }
 }

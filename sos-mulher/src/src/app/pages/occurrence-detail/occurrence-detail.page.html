@@ -8,10 +8,10 @@
   @if (occurrence(); as item) {
     <main class="mobile-page detail-view">
       @if (error) { <p class="form-error" role="alert">{{ error }}</p> }
-      <section class="map-preview">
+      <section class="map-preview" aria-label="Localização do chamado">
         <div class="map-grid"></div>
         <div class="map-pin"><ion-icon name="locate-outline" /></div>
-        <div class="eta"><strong>6 min</strong><span>2,4 km</span></div>
+        <div class="eta"><strong>Mapa ilustrativo</strong><span>Sem localização ou rota em tempo real</span></div>
       </section>
 
       <section class="detail-content">
@@ -33,7 +33,7 @@
           </ion-button>
         } @else if (item.status === "accepted") {
           <div class="accepted-banner"><ion-icon name="checkmark-circle-outline" /> Equipe em deslocamento</div>
-          <ion-button expand="block" color="danger" fill="outline" (click)="finish(item.id)">
+          <ion-button expand="block" color="danger" fill="outline" (click)="confirmFinish(item.id)">
             Encerrar atendimento
           </ion-button>
         } @else {

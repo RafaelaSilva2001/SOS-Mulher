@@ -13,8 +13,26 @@ import { ensurePrivateProfilePhotoBucket, InvalidPhotoError, signedPhotoUrl, upl
 
 const app = express()
 const port = Number(process.env.PORT ?? 3000)
+const host = process.env.HOST ?? "127.0.0.1"
 app.disable("x-powered-by")
 app.use(helmet())
+const capacitorOrigins = new Set(
+  (process.env.CORS_ORIGINS ?? "https://localhost,http://localhost")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean),
+)
+app.use((request, response, next) => {
+  const origin = request.headers.origin
+  if (origin && capacitorOrigins.has(origin)) {
+    response.setHeader("Access-Control-Allow-Origin", origin)
+    response.setHeader("Vary", "Origin")
+    response.setHeader("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS")
+    response.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization")
+  }
+  if (request.method === "OPTIONS") { response.status(204).end(); return }
+  next()
+})
 app.use(express.json({ limit: "7mb" }))
 
 class HttpError extends Error {
@@ -142,7 +160,7 @@ app.use((error: unknown, _req: express.Request, res: express.Response, _next: ex
   if (error instanceof SyntaxError && "body" in error) { res.status(400).json({ error: "JSON inválido." }); return }
   console.error(error); res.status(500).json({ error: "Erro interno do servidor." })
 })
-const server = app.listen(port, "127.0.0.1", () => console.log(`SOS Mulher API listening on http://127.0.0.1:${port}`))
+const server = app.listen(port, host, () => console.log(`API do SOS Mulher escutando em ${host}:${port}`))
 void ensurePrivateProfilePhotoBucket().then(
   () => console.log("Bucket privado de fotos do Supabase verificado."),
   () => console.warn("Bucket privado de fotos não pôde ser verificado; o servidor continua disponível."),

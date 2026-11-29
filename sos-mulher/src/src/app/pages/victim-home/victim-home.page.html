@@ -1,5 +1,11 @@
 <ion-content [fullscreen]="true">
   <main class="mobile-page victim-view">
+    @if (registrationSuccess()) {
+      <section class="success-note" role="status" aria-live="polite" aria-atomic="true">
+        <ion-icon name="checkmark-circle-outline" aria-hidden="true" />
+        <div><strong>Cadastro realizado com sucesso.</strong><p>Seu perfil já está pronto para uso.</p></div>
+      </section>
+    }
     @if (error) { <p class="form-error" role="alert">{{ error }}</p> }
     <header class="topbar">
       <div class="brand compact">
@@ -18,7 +24,7 @@
     </section>
 
     @if (loading()) {
-      <section class="panic-zone"><ion-spinner name="crescent" /></section>
+      <section class="panic-zone" role="status" aria-live="polite"><ion-spinner name="crescent" /><span>Verificando se há um chamado ativo…</span></section>
     } @else {
       @if (occurrence(); as current) {
         <section class="active-alert-card" [class.finished]="current.status === 'finished'">
@@ -31,10 +37,12 @@
         </section>
       } @else {
         <section class="panic-zone">
-          <button class="panic-button" (click)="requestHelp()">
+          <button class="panic-button" (click)="requestHelp()" [disabled]="requesting()" [attr.aria-busy]="requesting()">
+            @if (requesting()) { <ion-spinner name="crescent" /> } @else {
             <ion-icon name="warning-outline" />
             <strong>PEDIR<br />SOCORRO</strong>
             <small>Toque uma vez</small>
+            }
           </button>
         </section>
       }

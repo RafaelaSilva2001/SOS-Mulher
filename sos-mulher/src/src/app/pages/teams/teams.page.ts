@@ -25,7 +25,7 @@ export class TeamsPage implements OnInit {
 
   ngOnInit(): void {
     void this.data.loadTeams().catch((error: unknown) => {
-      console.error("Could not load teams.", error)
+      console.error("Não foi possível carregar as equipes.", error)
       this.error = "Não foi possível carregar as equipes."
     })
   }
@@ -36,7 +36,7 @@ export class TeamsPage implements OnInit {
       await this.support.requestSupport()
       await this.router.navigateByUrl("/agente/apoio")
     } catch (error) {
-      console.error("Could not request support.", error)
+      console.error("Não foi possível solicitar apoio.", error)
       this.error = error instanceof HttpErrorResponse
         ? error.error?.error ?? "Não foi possível acessar o servidor."
         : "Não foi possível solicitar apoio."

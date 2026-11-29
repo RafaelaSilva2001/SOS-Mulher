@@ -1,6 +1,7 @@
 import { Component, computed, inject, OnInit } from "@angular/core"
 import { HttpErrorResponse } from "@angular/common/http"
 import { ActivatedRoute, Router } from "@angular/router"
+import { AlertController } from "@ionic/angular"
 import { OccurrenceController } from "../../controllers/occurrence.controller"
 
 @Component({
@@ -11,6 +12,7 @@ export class OccurrenceDetailPage implements OnInit {
   private readonly route = inject(ActivatedRoute)
   private readonly router = inject(Router)
   private readonly occurrences = inject(OccurrenceController)
+  private readonly alertController = inject(AlertController)
   private readonly id = this.route.snapshot.paramMap.get("id") ?? ""
   error = ""
   readonly occurrence = computed(() =>
@@ -21,7 +23,7 @@ export class OccurrenceDetailPage implements OnInit {
 
   ngOnInit(): void {
     void this.occurrences.load().catch((error: unknown) => {
-      console.error("Could not load occurrence details.", error)
+      console.error("Não foi possível carregar os detalhes do chamado.", error)
       this.error = "Não foi possível carregar os detalhes do chamado."
     })
   }
@@ -40,12 +42,26 @@ export class OccurrenceDetailPage implements OnInit {
     await this.updateStatus(() => this.occurrences.finish(id))
   }
 
+  async confirmFinish(id: string): Promise<void> {
+    const alert = await this.alertController.create({
+      header: "Encerrar atendimento?",
+      message: "Confirme somente depois que o atendimento estiver concluído.",
+      buttons: [
+        { text: "Continuar atendimento", role: "cancel" },
+        { text: "Encerrar atendimento", role: "confirm" },
+      ],
+    })
+    await alert.present()
+    const { role } = await alert.onDidDismiss()
+    if (role === "confirm") await this.finish(id)
+  }
+
   private async updateStatus(update: () => Promise<void>): Promise<void> {
     this.error = ""
     try {
       await update()
     } catch (error) {
-      console.error("Could not update occurrence status.", error)
+      console.error("Não foi possível atualizar o status do chamado.", error)
       this.error = error instanceof HttpErrorResponse
         ? error.error?.error ?? "Não foi possível acessar o servidor."
         : "Não foi possível atualizar o chamado."

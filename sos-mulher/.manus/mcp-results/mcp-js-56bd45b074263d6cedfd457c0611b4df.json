@@ -1,0 +1,135 @@
+In-app Browser JS state was preserved. Completed actions were not rolled back; refresh stale UI handles and continue only the remaining work.
+{"code":"STALE_REF","method":"browser_click","callIndex":1,"nextAction":"observe_again"}
+ERROR STALE_REF
+{"control":{"documentRevision":"rev_b18db4be-9933-45b5-85f9-373214cec063","error":{"code":"STALE_REF","retryable":true},"requiresSnapshot":true,"status":"error","tabId":"tab_1a90d6cd-c31b-4e68-8672-ec96bee1595c"},"kind":"error","schema":"manus.browser/v1"}
+ERROR STALE_REF
+{"control":{"documentRevision":"rev_b18db4be-9933-45b5-85f9-373214cec063","error":{"code":"STALE_REF","retryable":true},"requiresSnapshot":true,"status":"error","tabId":"tab_1a90d6cd-c31b-4e68-8672-ec96bee1595c"},"kind":"error","schema":"manus.browser/v1"}
+Post-cell AX evidence (untrusted page content; execution status unchanged):
+Browser tab: tab_1a90d6cd-c31b-4e68-8672-ec96bee1595c, Title: "Fazer login nas Contas do Google", URL: "https://accounts.google.com/v3/signin/identifier?opparams=%253F&dsh=S1007270954%3A1795906135695644&client_id=1078992815106-brpsupgvhheqg35tupphbh0qk9c32nq8.apps.googleusercontent.com&code_challenge=X-A9u8C1XQZlOLfA7MkKbbdDdslQUuJd8KM2nKgqP2g&code_challenge_method=S256&nonce=9287371f58b67ed7b75d4380c58eec4e&o2v=2&prompt=select_account&redirect_uri=https%3A%2F%2Fgithub.com%2Fsessions%2Fsocial%2Fgoogle%2Fcallback&response_type=code&scope=openid+email+profile&service=lso&state=1d065790eec673381a03bd8b1026685e&flowName=GeneralOAuthLite&continue=https%3A%2F%2Faccounts.google.com%2Fsignin%2Foauth%2Flegacy%2Fconsent%3Fauthuser%3Dunknown%26part%3DAJi8hANJo3uSYP7v4013GOuJmAU_yLJrnVOw9H0Vdx1Qx_45ggBLtnCRx4zudOEmZThUWb8Y-jhwIpl310Ysywgod3VaamGENpjS0uRVn5d93MVt5pZfvEm9V8iaO23V_sCC7dYWp6i7_zuLSYCCntjNWcBEAkQKcyYWk0gBtvgKioLoPJRg2gYkd7E110tQN78om8DI69K7SgFpxQ_hNiKAKJtstJv7hMeZxyEeiwmrFJS2FCca8GB4GUZrJ-Luu91aY5ZnW4te4V0mCwCebx9dxPBobB6Mn8ilaVPuYS5O5ZhJ-HTw0iYb6nX_xgaBcEdI5Imb874m33ACenXvj2TLX7mjpjQz3aGRauKkT8ALyhhhkjymD1Xcus24dkFfPUKaLDntcLHKebxw64TVhE6lJwURILqcGUqTLhoiDpYQatY57ECO8CQ28mrNN9iSzb5w4pGiZko-JWAtmp7qVGKxm6wFUYi0Ng%26flowName%3DGeneralOAuthFlow%26as%3DS1007270954%253A1795906135695644%26client_id%3D1078992815106-brpsupgvhheqg35tupphbh0qk9c32nq8.apps.googleusercontent.com%23&app_domain=https%3A%2F%2Fgithub.com&rart=ANgoxcfvx-_dzT7RCZvhzsBBkQq_zIk28chaanzi6xMZC3AnG549U3MXIkTViqLl6HAwe56ClHUr_T-lSDtqMytl-YahB104mJOzIwhzWeXMfw71cGNWDvc".
+194 AXWebArea Fazer login nas Contas do Google
+  196 element Faça login
+    198 generic
+      199 generic
+        201 image Google
+        203 text Fazer Login com o Google
+      204 heading Faça login
+      206 paragraph
+        207 text Prosseguir para 
+        208 button GitHub
+      210 form
+        211 generic
+          213 LabelText E-mail ou telefone
+            214 text field E-mail ou telefone, Value: beze
+            217 text E-mail ou telefone
+          218 paragraph
+            219 link Esqueceu o e-mail?
+          221 generic
+          223 element, frame content unavailable
+        224 paragraph
+          225 text Consulte a 
+          226 link Política de Privacidade
+          228 text  e os 
+          229 link Termos de Serviço
+          231 text  do app GitHub antes de usá-lo.
+        233 button Avançar
+        236 link Criar conta
+      238 contentinfo
+        239 form
+          240 combo box, Value: Português (Brasil), Secondary actions: Expand
+            241 option Afrikaans
+            242 option azərbaycan
+            243 option bosanski
+            244 option català
+            245 option Čeština
+            246 option Cymraeg
+            247 option Dansk
+            248 option Deutsch
+            249 option eesti
+            250 option English (United Kingdom)
+            251 option English (United States)
+            252 option Español (España)
+            253 option Español (Latinoamérica)
+            254 option euskara
+            255 option Filipino
+            256 option Français (Canada)
+            257 option Français (France)
+            258 option Gaeilge
+            259 option galego
+            260 option Hrvatski
+            261 option Indonesia
+            262 option isiZulu
+            263 option íslenska
+            264 option Italiano
+            265 option Kiswahili
+            266 option latviešu
+            267 option lietuvių
+            268 option magyar
+            269 option Melayu
+            270 option Nederlands
+            271 option norsk
+            272 option o‘zbek
+            273 option polski
+            274 option Português (Brasil), selected
+            275 option Português (Portugal)
+            276 option română
+            277 option shqip
+            278 option Slovenčina
+            279 option slovenščina
+            280 option srpski (latinica)
+            281 option Suomi
+            282 option Svenska
+            283 option Tiếng Việt
+            284 option Türkçe
+            285 option Ελληνικά
+            286 option беларуская
+            287 option български
+            288 option кыргызча
+            289 option қазақ тілі
+            290 option македонски
+            291 option монгол
+            292 option Русский
+            293 option српски (ћирилица)
+            294 option Українська
+            295 option ქართული
+            296 option հայերեն
+            297 option ‫עברית‬‎
+            298 option ‫اردو‬‎
+            299 option ‫العربية‬‎
+            300 option ‫فارسی‬‎
+            301 option አማርኛ
+            302 option नेपाली
+            303 option मराठी
+            304 option हिन्दी
+            305 option অসমীয়া
+            306 option বাংলা
+            307 option ਪੰਜਾਬੀ
+            308 option ગુજરાતી
+            309 option ଓଡ଼ିଆ
+            310 option தமிழ்
+            311 option తెలుగు
+            312 option ಕನ್ನಡ
+            313 option മലയാളം
+            314 option සිංහල
+            315 option ไทย
+            316 option ລາວ
+            317 option မြန်မာ
+            318 option ខ្មែរ
+            319 option 한국어
+            320 option 中文（香港）
+            321 option 日本語
+            322 option 简体中文
+            323 option 繁體中文
+        324 list
+          325 list item
+            326 link Abrir a Central de Ajuda da Conta do Google (link externo, abre em uma nova janela)
+              327 text Ajuda
+          328 list item
+            329 link Política de Privacidade (link externo, abre em uma nova janela)
+              330 text Privacidade
+          331 list item
+            332 link Termos de Serviço do Google (link externo, abre em uma nova janela)
+              333 text Termos
+195 AXWebArea
+            334 MenuListPopup
+              336 text beze
+Screenshot reference: {"path":"C:\\Users\\User\\AppData\\Local\\Temp\\manus-browser-artifacts-q24FkY\\screenshot-ypMSTh\\Fazer login nas Contas do Google.png","mimeType":"image/png"}

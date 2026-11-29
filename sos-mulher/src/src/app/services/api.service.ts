@@ -1,6 +1,7 @@
 import { HttpClient, HttpHeaders } from "@angular/common/http"
 import { inject, Injectable } from "@angular/core"
 import { firstValueFrom } from "rxjs"
+import { environment } from "../../environments/environment"
 import {
   AuthSession,
   Occurrence,
@@ -19,7 +20,7 @@ interface SessionProfile {
 @Injectable({ providedIn: "root" })
 export class ApiService {
   private readonly http = inject(HttpClient)
-  private readonly baseUrl = "/api"
+  private readonly baseUrl = environment.apiBaseUrl.replace(/\/+$/, "")
 
   login(role: string, cpf: string, password: string): Promise<AuthSession> {
     return firstValueFrom(

@@ -33,29 +33,15 @@ export class LoginPage {
         this.error = "CPF ou senha não encontrados para este perfil."
         return
       }
-      if (this.role === "agent") this.playSiren()
       await this.router.navigateByUrl(
         this.role === "victim" ? "/vitima/inicio" : "/agente/ocorrencias",
       )
     } catch (error) {
-      console.error("Login failed.", error)
+      console.error("Falha ao entrar.", error)
       this.error = error instanceof HttpErrorResponse
         ? error.error?.error ?? "Não foi possível acessar o servidor."
         : "Não foi possível concluir o login."
     }
   }
 
-  private playSiren(): void {
-    const context = new AudioContext()
-    const oscillator = context.createOscillator()
-    const gain = context.createGain()
-    oscillator.connect(gain)
-    gain.connect(context.destination)
-    oscillator.type = "sawtooth"
-    oscillator.frequency.setValueAtTime(620, context.currentTime)
-    oscillator.frequency.linearRampToValueAtTime(940, context.currentTime + 0.5)
-    gain.gain.setValueAtTime(0.1, context.currentTime)
-    oscillator.start()
-    oscillator.stop(context.currentTime + 0.8)
-  }
 }

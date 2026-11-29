@@ -6,7 +6,7 @@ import type { AuthUser, UserRole } from "./types.js"
 
 const configuredSecret = process.env.JWT_SECRET
 if (process.env.NODE_ENV === "production" && (!configuredSecret || configuredSecret.length < 32)) {
-  throw new Error("JWT_SECRET must contain at least 32 characters in production.")
+  throw new Error("JWT_SECRET deve conter pelo menos 32 caracteres em produção.")
 }
 const jwtSecret = configuredSecret ?? randomBytes(32).toString("hex")
 export function issueToken(user: AuthUser): string {
