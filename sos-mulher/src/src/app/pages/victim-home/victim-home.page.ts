@@ -18,6 +18,7 @@ export class VictimHomePage implements OnInit {
   readonly loading = signal(false)
   readonly requesting = signal(false)
   readonly registrationSuccess = signal(false)
+  readonly newCallReady = signal(false)
   readonly firstName = computed(() => this.user()?.name.split(" ")[0] ?? "")
   private refreshTimer?: number
   private occurrenceLoadInProgress = false
@@ -63,11 +64,16 @@ export class VictimHomePage implements OnInit {
 
   async requestHelp(): Promise<void> {
     const currentOccurrence = this.occurrence()
-    if (this.requesting() || (currentOccurrence && currentOccurrence.status !== "finished")) return
+    if (
+      this.requesting() ||
+      (currentOccurrence && currentOccurrence.status !== "finished") ||
+      (currentOccurrence?.status === "finished" && !this.newCallReady())
+    ) return
     this.error = ""
     this.requesting.set(true)
     try {
-      await this.occurrences.requestHelp()
+      const occurrence = await this.occurrences.requestHelp()
+      if (occurrence && occurrence.status !== "finished") this.newCallReady.set(false)
     } catch (error) {
       console.error("Falha ao solicitar ajuda.", error)
       this.error = error instanceof HttpErrorResponse
@@ -76,6 +82,10 @@ export class VictimHomePage implements OnInit {
     } finally {
       this.requesting.set(false)
     }
+  }
+
+  prepareNewCall(): void {
+    if (this.occurrence()?.status === "finished") this.newCallReady.set(true)
   }
 
   openProfile(): void {

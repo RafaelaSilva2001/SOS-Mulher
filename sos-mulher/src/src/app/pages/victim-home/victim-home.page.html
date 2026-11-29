@@ -30,23 +30,29 @@
       <section class="panic-zone" role="status" aria-live="polite"><ion-spinner name="crescent" /><span>Verificando se há um chamado ativo…</span></section>
     } @else {
       @if (occurrence(); as current) {
-        <section class="active-alert-card" [class.finished]="current.status === 'finished'">
-          <div class="status-icon"><ion-icon [name]="current.status === 'finished' ? 'checkmark-circle-outline' : 'radio-outline'" /></div>
-          <span class="status-pill" [class.green]="current.status !== 'open'">
-            {{ statusLabel(current.status) }}
-          </span>
-          <h2>{{ statusTitle(current.status) }}</h2>
-          <p>{{ statusDescription(current.status) }}</p>
-          @if (current.status === 'finished') {
-            <ion-button expand="block" (click)="requestHelp()" [disabled]="requesting()">
-              @if (requesting()) { <ion-spinner name="crescent" /> } @else {
-                <ion-icon name="add-circle-outline" />
-                <span>Fazer novo chamado</span>
-              }
+        @if (current.status !== 'finished') {
+          <section class="active-alert-card">
+            <div class="status-icon"><ion-icon name="radio-outline" /></div>
+            <span class="status-pill" [class.green]="current.status !== 'open'">
+              {{ statusLabel(current.status) }}
+            </span>
+            <h2>{{ statusTitle(current.status) }}</h2>
+            <p>{{ statusDescription(current.status) }}</p>
+          </section>
+        } @else if (!newCallReady()) {
+          <section class="active-alert-card finished">
+            <div class="status-icon"><ion-icon name="checkmark-circle-outline" /></div>
+            <span class="status-pill green">{{ statusLabel(current.status) }}</span>
+            <h2>{{ statusTitle(current.status) }}</h2>
+            <p>{{ statusDescription(current.status) }}</p>
+            <ion-button expand="block" (click)="prepareNewCall()">
+              <ion-icon name="add-circle-outline" />
+              <span>Novo chamado</span>
             </ion-button>
-          }
-        </section>
-      } @else {
+          </section>
+        }
+      }
+      @if (!occurrence() || (occurrence()?.status === 'finished' && newCallReady())) {
         <section class="panic-zone">
           <button class="panic-button" (click)="requestHelp()" [disabled]="requesting()" [attr.aria-busy]="requesting()">
             @if (requesting()) { <ion-spinner name="crescent" /> } @else {
