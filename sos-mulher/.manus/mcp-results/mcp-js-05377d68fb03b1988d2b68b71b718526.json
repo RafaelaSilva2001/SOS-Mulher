@@ -1,0 +1,10 @@
+In-app Browser JS state was preserved. Completed actions were not rolled back; refresh stale UI handles and continue only the remaining work.
+{"code":"WAIT_TIMEOUT","method":"browser_click","callIndex":1,"nextAction":"observe_again"}
+ERROR WAIT_TIMEOUT cause=preparation_expired stage=input_preparation: The shared input preparation deadline expired without a current completed result; an earlier blocker is not current evidence.
+
+Inspect the reported failure at its known stage and current page evidence; do not repeat unchanged input, broaden the target or replay uncertain effects.
+ERROR WAIT_TIMEOUT
+{"control":{"documentRevision":"rev_caea275c-d52f-41b5-b956-e542e1b7f52b","error":{"cause":"preparation_expired","code":"WAIT_TIMEOUT","retryable":true,"stage":"input_preparation"},"requiresSnapshot":true,"status":"error","tabId":"tab_ff4f809d-c751-4ebb-a97b-5dac5deb7aee"},"kind":"error","schema":"manus.browser/v1"}
+ERROR WAIT_TIMEOUT
+{"control":{"documentRevision":"rev_caea275c-d52f-41b5-b956-e542e1b7f52b","error":{"cause":"preparation_expired","code":"WAIT_TIMEOUT","retryable":true,"stage":"input_preparation"},"requiresSnapshot":true,"status":"error","tabId":"tab_ff4f809d-c751-4ebb-a97b-5dac5deb7aee"},"kind":"error","schema":"manus.browser/v1"}
+Post-cell observation unavailable. Execution status is unchanged; effects may be partial or uncertain. Observe before continuing; do not replay completed or uncertain actions. Capture timed out or was cancelled within the single 3000ms budget.

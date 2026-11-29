@@ -8,7 +8,7 @@ const restUrl = `${supabaseUrl}/rest/v1`
 const schemas: Record<string, { tabela: string; colunas: Record<string, string> }> = {
   teams: { tabela: "equipes", colunas: { id: "id", name: "nome", members: "membros", status: "status", base: "base" } },
   users: { tabela: "usuarios", colunas: { id: "id", role: "papel", name: "nome", cpf: "cpf", password_hash: "hash_senha", phone: "telefone", photo: "foto" } },
-  victim_profiles: { tabela: "perfis_vitimas", colunas: { id: "id", user_id: "usuario_id", address: "endereco", district: "bairro", city: "cidade", state: "uf", emergency_contact_name: "nome_contato_emergencia", emergency_contact_phone: "telefone_contato_emergencia" } },
+  victim_profiles: { tabela: "perfis_vitimas", colunas: { id: "id", user_id: "usuario_id", cep: "cep", address: "endereco", district: "bairro", city: "cidade", state: "uf", emergency_contact_name: "nome_contato_emergencia", emergency_contact_phone: "telefone_contato_emergencia" } },
   agents: { tabela: "agentes", colunas: { id: "id", user_id: "usuario_id", registration: "matricula", team_id: "equipe_id" } },
   occurrences: { tabela: "ocorrencias", colunas: { id: "id", victim_user_id: "usuario_vitima_id", status: "status", created_at: "criada_em", latitude: "latitude", longitude: "longitude", assigned_team_id: "equipe_designada_id", accepted_at: "aceita_em", finished_at: "finalizada_em" } },
   support_requests: { tabela: "solicitacoes_apoio", colunas: { id: "id", protocol: "protocolo", agent_user_id: "usuario_agente_id", status: "status", assigned_team_id: "equipe_designada_id", estimated_arrival_minutes: "minutos_estimados_chegada", distance_km: "distancia_km", created_at: "criada_em" } },

@@ -1,0 +1,23 @@
+SOS Mulher / Render — status final (29 Nov 2026)
+
+Fontes consultadas:
+- GitHub commit: https://github.com/RafaelaSilva2001/SOS-Mulher/commit/3c4cec8997e96c95638ac6f6e486645d1a4a6bc4
+- Render Environment: https://dashboard.render.com/web/srv-dbmhldbbc2fs73dd02u0/env
+- Render deploy: https://dashboard.render.com/web/srv-dbmhldbbc2fs73dd02u0/deploys/dep-dc685256e07s73d49t3g
+- Serviço público: https://sos-mulher.onrender.com
+- Health check: https://sos-mulher.onrender.com/api/health
+
+O commit 3c4cec8 (pai 55fd235), publicado na branch main, corrigiu o lockfile para `npm ci` no Render. O build final foi concluído com sucesso; Angular gerou a aplicação em `/opt/render/project/src/sos-mulher/www` e a API TypeScript compilou sem erro.
+
+O Secret File `supabase.env` foi salvo no Render com `SUPABASE_URL`, `SUPABASE_SECRET_KEY` e o `JWT_SECRET` explicitamente identificado pela usuária. `DOTENV_CONFIG_PATH` aponta para `/etc/secrets/supabase.env`. Nenhum valor secreto foi registrado nesta nota; a área de transferência do Windows foi restaurada após o uso temporário.
+
+Deploy `dep-dc685256e07s73d49t3g` concluído com status `Deploy succeeded` / `Live`. Os logs confirmaram o início de `node dist/server.js`, a API disponível em `0.0.0.0:10000`, a verificação do bucket privado Supabase e a mensagem `Your service is live`.
+
+A rota pública `/api/health` foi aberta no navegador integrado e retornou `{"status":"ok","database":"supabase"}`. Os clientes HTTP locais PowerShell e curl falharam antes de obter resposta por erros TLS/Schannel do Windows; a verificação pelo navegador integrado foi bem-sucedida.
+
+
+Atualização local — autenticação de agentes (29 Nov 2026, 17:16 -03:00)
+- A interface agora pede CPF para vítima e matrícula para agente; a API busca a matrícula na tabela `agentes`, valida o vínculo com usuário de papel agente e mantém bcrypt/rate limit.
+- CPF não é incluído na resposta de agente nem nos dados de ocorrências; é retornado somente na sessão/perfil da própria vítima. Migração `supabase/migrations/20261129172000_login_agentes_por_matricula.sql` torna CPF opcional para novas contas de agentes e impõe unicidade normalizada da matrícula, preservando os CPFs já armazenados.
+- `npm run build:full` e os quatro testes unitários passaram. `npm run android:sync` também passou após configurar a URL HTTPS completa do Render para web e Android.
+- A migração não foi aplicada ao Supabase e estas alterações ainda não foram commitadas/enviadas ao GitHub nem implantadas no Render. Produção permanece no commit 3c4cec8 até autorização/aplicação da migração e publicação.

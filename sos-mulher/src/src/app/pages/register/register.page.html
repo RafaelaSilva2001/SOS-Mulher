@@ -28,6 +28,22 @@
       <ion-input class="field-gap" label="Telefone" labelPlacement="stacked" fill="outline" maxlength="15" inputmode="tel" autocomplete="tel" [(ngModel)]="phone" (ionInput)="phone = formatPhoneValue($event)" required />
 
       <h2>2. Endereço residencial</h2>
+      <ion-input
+        label="CEP"
+        labelPlacement="stacked"
+        fill="outline"
+        maxlength="9"
+        inputmode="numeric"
+        autocomplete="postal-code"
+        [(ngModel)]="cep"
+        (ionInput)="lookupAddressFromCep($event)"
+        required
+      />
+      @if (cepLoading) { <p class="form-progress" role="status" aria-live="polite">Consultando CEP…</p> }
+      @if (cepError) { <p class="form-error" role="alert" aria-live="assertive">{{ cepError }}</p> }
+      @if (city && state) {
+        <ion-input class="field-gap" label="Cidade / UF" labelPlacement="stacked" fill="outline" [value]="city + ' / ' + state" readonly />
+      }
       <ion-input label="Endereço" labelPlacement="stacked" fill="outline" [(ngModel)]="address" autocomplete="street-address" required />
       <ion-input class="field-gap" label="Bairro" labelPlacement="stacked" fill="outline" [(ngModel)]="district" required />
 

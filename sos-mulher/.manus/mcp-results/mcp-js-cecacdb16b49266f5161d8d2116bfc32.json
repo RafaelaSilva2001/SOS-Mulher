@@ -1,0 +1,184 @@
+In-app Browser JS state was preserved. Completed actions were not rolled back; refresh stale UI handles and continue only the remaining work.
+{"location":"at <anonymous> (in-app-browser.js:2:157)"}
+not a function
+Post-cell AX evidence (untrusted page content; execution status unchanged):
+Browser tab: tab_ff4f809d-c751-4ebb-a97b-5dac5deb7aee, Title: "SOS-Mulher ・ Web Service ・ Render Dashboard", URL: "https://dashboard.render.com/web/srv-dbmhldbbc2fs73dd02u0/env".
+5672 AXWebArea SOS-Mulher ・ Web Service ・ Render Dashboard
+  5674 element M My Workspace b Projects sosMulher Production SOS-Mulher Environment Web Service SOS-Mulher Node Free Upgrade your instance Connect Manual Deploy Service ID : srv-dbmhldbbc2fs73dd02u0 RafaelaSilva2001 / SOS-Mulher main https://sos-mulher.onrender.com Most recent deploy Status: Failed Commit: 3c4cec8 Duration: 2m 3s Action: Environment Create environment group Environment Variables Set environment-specific config and secrets (such as API keys), then read those values from your code. Learn more. Export Edit Key Value Key Value • • • • • • • • • • • • Secret Files Store plaintext files containing secret data (such as a .env file or a private key). Access during builds and at runtime from your app’s root, or from /etc/secrets/<filename> . Filename Contents Delete File name Add file More options Save, rebuild, and deploy Choose an option Cancel Linked Environment Groups Environment groups are collections of environment variables and secret files that you can share across multiple services . No environment groups available to link. New Environment Group ​ Secret file Contents Done Ctrl + Enter
+    5675 generic
+    5676 element Breadcrumbs
+      5677 banner
+        5678 button Open menu, Secondary actions: Expand
+        5680 button M My Workspace, Secondary actions: Expand
+          5681 text M
+          5683 text My Workspace
+        5684 button Open search
+          5685 image Open search
+        5687 button New, Secondary actions: Expand
+          5688 image New
+        5690 button Account menu, Secondary actions: Expand
+          5691 text B
+      5700 navigation Breadcrumbs
+        5701 list
+          5702 list item
+            5703 link Projects
+          5705 list item sosMulher
+            5706 link sosMulher
+            5709 button Switch Project, Secondary actions: Expand
+          5710 list item Production
+            5711 link Production
+            5714 button Switch Environment, Secondary actions: Expand
+          5715 list item SOS-Mulher
+            8483 link SOS-Mulher
+            5719 button Switch Service, Secondary actions: Expand
+          5720 list item Environment
+            8486 text Environment
+            5724 button Switch page, Secondary actions: Expand
+      7856 banner
+        7857 text WEB SERVICE
+        7858 heading SOS-Mulher Node Free Upgrade your instance
+          7860 text SOS-Mulher
+          7861 text Node
+          7862 link Free
+          7864 link Upgrade your instance
+            7866 image
+        7867 button Connect, Secondary actions: Expand
+        7869 button Manual Deploy, Secondary actions: Expand
+        7871 generic
+          7872 text Service ID
+          7873 text :
+        7874 generic Service ID:
+          7875 text srv-dbmhldbbc2fs73dd02u0
+          7877 button Copy
+        7878 image GitHub
+        7879 link RafaelaSilva2001 / SOS-Mulher main
+          7880 text RafaelaSilva2001
+          7881 text  / 
+          7882 text SOS-Mulher
+          7883 text main
+        7885 element Copy
+          7886 link https://sos-mulher.onrender.com
+          7889 button Copy
+      7890 generic
+        7891 link Most recent deploy
+          7892 heading Most recent deploy
+            7893 text Most recent 
+            7894 text deploy
+        7895 DescriptionList
+          7896 term Status:
+          7898 definition
+            7899 link Failed
+          7901 term Commit:
+          7903 definition
+            7905 link 3c4cec8
+          7907 term Duration:
+          7909 definition
+            7910 time
+              7911 text 2m 3s
+          7912 term Action:
+          7914 definition
+      5787 main
+        8491 sectionheader
+          8492 heading Environment
+          8494 button Create environment group
+            8495 image
+        8497 generic
+          8498 heading Environment Variables
+          8500 generic
+            8501 text Set environment-specific config and secrets (such as API keys), then read those values from your code.
+            8502 text  
+            8503 link Learn more.
+          8505 generic
+            8506 button Export, Secondary actions: Expand
+            8508 button Edit
+              8509 image
+          8511 form
+            8512 table
+              8513 rowgroup
+                8514 row
+                  8515 columnheader KEY
+                  8517 columnheader VALUE
+              8519 rowgroup
+                8520 row
+                  8521 rowheader Key sosmulher
+                    8522 LabelText Key
+                    8525 text field Key, Value: sosmulher, read only
+                  8526 cell Value 5b56827de2d652bfda1b163bc228cab6 • • • • • • • • • • • • Copy value Show secret
+                    8527 LabelText Value
+                    8529 generic
+                      8530 text field Value, Value: 5b56827de2d652bfda1b163bc228cab6, read only
+                      8570 text • • • • • • • • • • • •
+                    8534 button Copy value
+                      8571 image
+                    8572 button Show secret
+        8537 generic
+          8538 heading Secret Files
+          8540 generic
+            8541 text Store plaintext files containing secret data (such as a
+            8542 text  
+            8543 code
+              8544 text .env
+            8545 text  file or a private key).
+          8546 generic
+            8547 text Access 
+            8548 text during builds and at runtime
+            8549 text  from your app’s root, or from
+            8550 code
+              8551 text /etc/secrets/<filename>
+            8552 text .
+          8553 form
+            8554 text field
+            8585 table
+              8586 rowgroup
+                8587 row
+                  8588 columnheader FILENAME
+                  8590 columnheader CONTENTS
+                  8592 columnheader Delete
+              8594 rowgroup
+                8595 row
+                  8596 rowheader File name
+                    8597 LabelText File name
+                    8600 text field File name
+                  8601 cell View secret file Secret file
+                    8602 button View secret file
+                      8603 image View secret file
+                    8614 generic
+                  8604 cell Delete
+                    8605 button Delete
+                      8606 image Delete
+            8555 button Add file
+              8556 image
+              8557 text Add 
+              8558 text file
+            8559 button More options
+            8607 button Save, rebuild, and deploy
+            8609 button Choose an option, Secondary actions: Expand
+            8611 button Cancel
+        8573 generic
+          8574 heading Linked Environment Groups
+          8576 generic
+            8577 text Environment groups are collections of environment variables and secret files that you can share across multiple services
+            8578 text .
+          8580 text No environment groups available to link.
+          8581 link New Environment Group
+            8582 image
+      5696 generic
+    5697 element, frame content unavailable
+    5698 element
+    6311 element, frame content unavailable
+    6312 generic
+    8615 element Secret file
+      8616 dialog Secret file
+        8617 generic
+          8618 element
+          8619 generic
+            8620 heading Secret file
+            8622 button Close modal
+            8623 LabelText
+              8624 text Contents
+            8626 text field Contents, Value: CLIPBOARD_TEST
+            8627 button Done CTRL + ENTER
+              8628 text Done
+
+[AX evidence truncated; observe before using undisplayed targets.]
+Screenshot reference: {"path":"C:\\Users\\User\\AppData\\Local\\Temp\\manus-browser-artifacts-wFg600\\screenshot-JtJu9J\\SOS-Mulher ・ Web Service ・ Render Dashboard.png","mimeType":"image/png"}

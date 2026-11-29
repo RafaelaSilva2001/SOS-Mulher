@@ -1,0 +1,159 @@
+In-app Browser JS state was preserved. Completed actions were not rolled back; refresh stale UI handles and continue only the remaining work.
+{"code":"BROWSER_ERROR","method":"browser_wait","callIndex":1,"nextAction":"inspect_before_retry"}
+Invalid arguments for browser_wait: validating root: validating /properties/timeoutMs: maximum: 30000/1 is greater than 10000.000000
+Invalid arguments for browser_wait: validating root: validating /properties/timeoutMs: maximum: 30000/1 is greater than 10000.000000
+Post-cell AX evidence (untrusted page content; execution status unchanged):
+Browser tab: tab_ff4f809d-c751-4ebb-a97b-5dac5deb7aee, Title: "SOS-Mulher ・ Web Service ・ Render Dashboard", URL: "https://dashboard.render.com/web/srv-dbmhldbbc2fs73dd02u0/deploys".
+5672 AXWebArea SOS-Mulher ・ Web Service ・ Render Dashboard
+  5674 element M My Workspace b Projects sosMulher Production SOS-Mulher Deploys Web Service SOS-Mulher Node Free Upgrade your instance Connect Manual Deploy Service ID : srv-dbmhldbbc2fs73dd02u0 RafaelaSilva2001 / SOS-Mulher main https://sos-mulher.onrender.com Most recent deploy Status: In progress Commit: 3c4cec8 Duration: 1m 49s Action: Cancel Your free instance will spin down with inactivity, which can delay requests by 50 seconds or more. Upgrade now Deploy 17 Deploy Corrige lockfile para npm ci no Render Trigger Auto-Deploy Duration 1m 48s 3c4cec8 • Deployed <1m ago Cancel Deploy Atualiza dependências e arquivos Android Co-authored-by: Manus <dev-agent@manus.ai> Trigger Build command updated Duration 10,1s 55fd235 • Deployed 7m ago Deploy Atualiza dependências e arquivos Android Co-authored-by: Manus <dev-agent@manus.ai> Trigger Manual Duration 24,5s 55fd235 • Deployed 29m ago by you Deploy Atualiza dependências e arquivos Android Co-authored-by: Manus <dev-agent@manus.ai> Trigger Auto-Deploy Duration 23,8s 55fd235 • Deployed 36m ago Deploy Migra deploy do projeto para Render Co-authored-by: Manus <dev-agent@manus.ai> Trigger Manual Duration 26s 0db5c5f • Deployed 45m ago by you Deploy Migra deploy do projeto para Render Co-authored-by: Manus <dev-agent@manus.ai> Trigger Auto-Deploy Duration 20,5s 0db5c5f • Deployed 46m ago Deploy Corrige imports TypeScript da API no Vercel Co-authored-by: Manus <dev-agent@manus.ai> Trigger Manual Duration 22,2s 4d80ba0 • Deployed 52m ago by you Deploy Corrige imports TypeScript da API no Vercel Co-authored-by: Manus <dev-agent@manus.ai> Trigger Manual Duration 20,8s 4d80ba0 • Deployed 58m ago by you Deploy Corrige imports TypeScript da API no Vercel Co-authored-by: Manus <dev-agent@manus.ai> Trigger Auto-Deploy Duration 53,8s 4d80ba0 • Deployed 1h ago Deploy Configura deploy do projeto no Vercel Co-authored-by: Manus <dev-agent@manus.ai> Trigger Auto-Deploy Duration 2m 36s 6b6a3a9 • Deployed 1h ago Deploy Merge branch 'correcoes' Co-author, truncated: name, text
+    5675 generic
+    5676 element Breadcrumbs, truncated: text
+      5677 banner
+        5678 button Open menu, Secondary actions: Expand
+        5680 button M My Workspace, Secondary actions: Expand
+          5681 text M
+          5683 text My Workspace
+        5684 button Open search
+          5685 image Open search
+        5687 button New, Secondary actions: Expand
+          5688 image New
+        5690 button Account menu, Secondary actions: Expand
+          5691 text B
+      5700 navigation Breadcrumbs
+        5701 list
+          5702 list item
+            5703 link Projects
+          5705 list item sosMulher
+            5706 link sosMulher
+            5709 button Switch Project, Secondary actions: Expand
+          5710 list item Production
+            5711 link Production
+            5714 button Switch Environment, Secondary actions: Expand
+          5715 list item SOS-Mulher
+            5716 link SOS-Mulher
+            5719 button Switch Service, Secondary actions: Expand
+          5720 list item Deploys
+            5722 text Deploys
+            5724 button Switch page, Secondary actions: Expand
+      5725 banner
+        5726 text WEB SERVICE
+        5727 heading SOS-Mulher Node Free Upgrade your instance
+          5729 text SOS-Mulher
+          5730 text Node
+          5731 link Free
+          5733 link Upgrade your instance
+            5735 image
+        5736 button Connect, Secondary actions: Expand
+        5738 button Manual Deploy, Secondary actions: Expand
+        5740 generic
+          5741 text Service ID
+          5742 text :
+        5743 generic Service ID:
+          5744 text srv-dbmhldbbc2fs73dd02u0
+          5746 button Copy
+        5747 image GitHub
+        5748 link RafaelaSilva2001 / SOS-Mulher main
+          5749 text RafaelaSilva2001
+          5750 text  / 
+          5751 text SOS-Mulher
+          5752 text main
+        5754 element Copy
+          5755 link https://sos-mulher.onrender.com
+          5758 button Copy
+      5759 generic
+        5760 link Most recent deploy
+          5761 heading Most recent deploy
+            5762 text Most recent 
+            5763 text deploy
+        5764 DescriptionList
+          5765 term Status:
+          5767 definition
+            5768 link In progress
+          5770 term Commit:
+          5772 definition
+            5774 link 3c4cec8
+          5776 term Duration:
+          5778 definition
+            5779 time
+              5780 text 1m 49s
+          5781 term Action:
+          5783 definition
+            5784 button Cancel
+              5785 image
+      5787 main
+        5788 alert
+          5790 text Your free instance will spin down with inactivity, which can delay requests by 50 seconds or more.
+          5791 link Upgrade now
+        5794 text field Search deploys and commits
+        5795 heading DEPLOY 17 deploys
+          5796 generic
+            5797 text DEPLOY
+            5798 generic 17 deploys
+              5799 text 17
+        5800 list
+          5801 list item
+            5804 link In progress
+              5805 image In progress
+            5806 link Deploy Corrige lockfile para npm ci no Render TRIGGER Auto-Deploy DURATION 1m 48s
+              5807 DescriptionList
+                5808 term Deploy
+                5810 definition
+                  5811 paragraph
+                    5812 text Corrige lockfile para npm ci no Render
+                5813 term TRIGGER
+                5815 definition
+                  5816 text Auto-Deploy
+                5817 term DURATION
+                5819 definition
+                  5821 time
+                    5822 text 1m 48s
+            5823 link 3c4cec8
+            5825 text Deployed
+            5827 button <1m ago
+              5828 time
+                5829 text <1m ago
+            5830 button Cancel
+              5831 image
+          5833 list item
+            5836 link Deploy failed
+              5837 image Deploy failed
+            5838 link Deploy Atualiza dependências e arquivos Android Co-authored-by: Manus <dev-agent@manus.ai> TRIGGER Build command updated DURATION 10,1s
+              5839 DescriptionList
+                5840 term Deploy
+                5842 definition
+                  5843 paragraph
+                    5844 text Atualiza dependências e arquivos Android Co-authored-by: Manus <dev-agent@manus.ai>
+                5845 term TRIGGER
+                5847 definition
+                  5848 text Build command updated
+                5849 term DURATION
+                5851 definition
+                  5853 time
+                    5854 text 10,1s
+            5855 link 55fd235
+            5857 text Deployed
+            5859 button 7m ago
+              5860 time
+                5861 text 7m ago
+          5862 list item
+            5865 link Deploy failed
+              5866 image Deploy failed
+            5867 link Deploy Atualiza dependências e arquivos Android Co-authored-by: Manus <dev-agent@manus.ai> TRIGGER Manual DURATION 24,5s
+              5868 DescriptionList
+                5869 term Deploy
+                5871 definition
+                  5872 paragraph
+                    5873 text Atualiza dependências e arquivos Android Co-authored-by: Manus <dev-agent@manus.ai>
+                5874 term TRIGGER
+                5876 definition
+                  5877 text Manual
+                5878 term DURATION
+                5880 definition
+                  5882 time
+                    5883 text 24,5s
+            5884 link 55fd235
+            5886 text Deployed
+            5888 button 29m ago
+
+[AX evidence truncated; observe before using undisplayed targets.]
+Screenshot reference: {"path":"C:\\Users\\User\\AppData\\Local\\Temp\\manus-browser-artifacts-wFg600\\screenshot-0QQsoy\\SOS-Mulher ・ Web Service ・ Render Dashboard.png","mimeType":"image/png"}

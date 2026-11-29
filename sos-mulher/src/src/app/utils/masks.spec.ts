@@ -1,9 +1,15 @@
 import { describe, expect, it } from "vitest"
-import { formatCpf, formatMatricula, formatPhone, onlyDigits } from "./masks"
+import { formatCep, formatCpf, formatMatricula, formatPhone, onlyDigits } from "./masks"
 
 describe("mask utilities", () => {
   it("removes non-digit characters", () => {
     expect(onlyDigits("123.a45")).toBe("12345")
+  })
+
+  it("formats CEP values progressively and limits them to eight digits", () => {
+    expect(formatCep("50010000")).toBe("50010-000")
+    expect(formatCep("5001")).toBe("5001")
+    expect(formatCep("50010-00099")).toBe("50010-000")
   })
 
   it("formats CPF values progressively", () => {

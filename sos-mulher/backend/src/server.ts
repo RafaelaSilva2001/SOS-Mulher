@@ -41,10 +41,11 @@ class HttpError extends Error {
   constructor(readonly status: number, message: string) { super(message) }
 }
 const cpfSchema = z.string().transform((value) => value.replace(/\D/g, "")).refine((value) => value.length === 11, "CPF inválido.")
+const cepSchema = z.string().transform((value) => value.replace(/\D/g, "")).refine((value) => value.length === 8, "CEP inválido.")
 const registrationLoginSchema = z.string().trim().transform((value) => value.replace(/\s+/g, "").toUpperCase()).refine((value) => /^[A-Z0-9][A-Z0-9._/-]{1,31}$/.test(value), "Matrícula inválida.")
 const phoneSchema = z.string().min(8).max(30)
 const photoSchema = z.string().max(7_000_000).nullable().optional()
-const registrationSchema = z.object({ name: z.string().trim().min(2).max(120), cpf: cpfSchema, phone: phoneSchema, password: z.string().min(8).max(128), photo: photoSchema, address: z.string().trim().max(200).default(""), district: z.string().trim().max(100).default(""), emergencyContactName: z.string().trim().max(120).default(""), emergencyContactPhone: z.string().max(30).default(""), accepted: z.literal(true) })
+const registrationSchema = z.object({ name: z.string().trim().min(2).max(120), cpf: cpfSchema, cep: cepSchema, phone: phoneSchema, password: z.string().min(8).max(128), photo: photoSchema, address: z.string().trim().max(200).default(""), district: z.string().trim().max(100).default(""), emergencyContactName: z.string().trim().max(120).default(""), emergencyContactPhone: z.string().max(30).default(""), accepted: z.literal(true) })
 const loginSchema = z.discriminatedUnion("role", [
   z.object({ role: z.literal("victim"), cpf: cpfSchema, password: z.string().min(1).max(128) }),
   z.object({ role: z.literal("agent"), registration: registrationLoginSchema, password: z.string().min(1).max(128) }),
@@ -54,13 +55,13 @@ const parse = <T>(schema: z.ZodType<T>, body: unknown): T => { const result = sc
 const userFields = "id,role,name,phone,photo"
 const victimLoginFields = `${userFields},cpf,password_hash`
 const agentLoginFields = `${userFields},password_hash`
-const profileFields = "id,user_id,address,district,city,state,emergency_contact_name,emergency_contact_phone"
+const profileFields = "id,user_id,cep,address,district,city,state,emergency_contact_name,emergency_contact_phone"
 type DbUser = AuthUser & { cpf?: string | null; password_hash?: string }
-type DbProfile = { id: string; user_id: string; address: string; district: string; city: string; state: string; emergency_contact_name: string; emergency_contact_phone: string }
+type DbProfile = { id: string; user_id: string; cep: string | null; address: string; district: string; city: string; state: string; emergency_contact_name: string; emergency_contact_phone: string }
 type DbOccurrence = { id: string; victim_user_id: string; status: OccurrenceStatus; created_at: string; assigned_team_id?: string; accepted_at?: string; finished_at?: string }
 const userById = async (id: string, includeCpf = false) => (await selectRows<DbUser>("users", `select=${includeCpf ? `${userFields},cpf` : userFields}&id=${eq(id)}&limit=1`))[0]
 const victimProfileByUserId = async (id: string) => (await selectRows<DbProfile>("victim_profiles", `select=${profileFields}&user_id=${eq(id)}&limit=1`))[0]
-const formatProfile = (p?: DbProfile) => p ? ({ id: p.id, userId: p.user_id, address: p.address, district: p.district, city: p.city, state: p.state, emergencyContactName: p.emergency_contact_name, emergencyContactPhone: p.emergency_contact_phone }) : null
+const formatProfile = (p?: DbProfile) => p ? ({ id: p.id, userId: p.user_id, cep: p.cep ?? undefined, address: p.address, district: p.district, city: p.city, state: p.state, emergencyContactName: p.emergency_contact_name, emergencyContactPhone: p.emergency_contact_phone }) : null
 const formatUser = async (u: DbUser, includeCpf = false): Promise<AuthUser> => {
   let photo: string | undefined
   try { photo = await signedPhotoUrl(u.photo) }
@@ -86,15 +87,64 @@ const occurrenceResponse = async (o: DbOccurrence, includeVictim = false) => {
   return result
 }
 const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: "draft-8", legacyHeaders: false })
+const cepLookupLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: "draft-8", legacyHeaders: false })
 app.get("/api/health", (_req, res) => res.json({ status: "ok", database: "supabase" }))
+
+interface ViaCepResponse {
+  logradouro?: string
+  bairro?: string
+  localidade?: string
+  uf?: string
+  erro?: boolean
+}
+
+async function lookupCep(value: string) {
+  const cep = value.replace(/\D/g, "")
+  if (!/^\d{8}$/.test(cep)) throw new HttpError(400, "CEP inválido.")
+
+  let response: Response
+  try {
+    response = await fetch(`https://viacep.com.br/ws/${cep}/json/`, {
+      signal: AbortSignal.timeout(5000),
+    })
+  } catch (error) {
+    console.error("Falha ao consultar o ViaCEP.", error)
+    throw new HttpError(503, "Serviço de consulta de CEP indisponível. Tente novamente.")
+  }
+  if (!response.ok) throw new HttpError(503, "Serviço de consulta de CEP indisponível. Tente novamente.")
+
+  let result: ViaCepResponse
+  try {
+    result = await response.json() as ViaCepResponse
+  } catch (error) {
+    console.error("Resposta inválida do ViaCEP.", error)
+    throw new HttpError(502, "Não foi possível interpretar a resposta do serviço de CEP.")
+  }
+  if (result.erro || !result.localidade || !result.uf) throw new HttpError(404, "CEP não encontrado.")
+  if (result.uf !== "PE") throw new HttpError(400, "Por enquanto, o cadastro atende apenas endereços de Pernambuco.")
+
+  return {
+    cep,
+    address: result.logradouro?.trim() ?? "",
+    district: result.bairro?.trim() ?? "",
+    city: result.localidade,
+    state: result.uf,
+  }
+}
+
+app.get("/api/cep/:cep", cepLookupLimiter, async (req, res) => {
+  const cep = z.string().regex(/^\d{8}$/).parse(req.params.cep)
+  res.json(await lookupCep(cep))
+})
 
 app.post("/api/auth/register", authLimiter, async (req, res) => {
   const input = parse(registrationSchema, req.body)
+  const location = await lookupCep(input.cep)
   const duplicate = await selectRows<DbUser>("users", `select=id&cpf=${eq(input.cpf)}&limit=1`)
   if (duplicate.length) throw new HttpError(409, "Já existe uma conta cadastrada com este CPF.")
   const id = randomUUID(); const photo = await savePhotoForUser(id, input.photo)
   const user = await insertRow<DbUser>("users", { id, role: "victim", name: input.name, cpf: input.cpf, password_hash: bcrypt.hashSync(input.password, 12), phone: input.phone, photo: photo ?? null })
-  await insertRow("victim_profiles", { id: randomUUID(), user_id: user.id, address: input.address, district: input.district, city: "Recife", state: "PE", emergency_contact_name: input.emergencyContactName, emergency_contact_phone: input.emergencyContactPhone })
+  await insertRow("victim_profiles", { id: randomUUID(), user_id: user.id, cep: location.cep, address: input.address, district: input.district, city: location.city, state: location.state, emergency_contact_name: input.emergencyContactName, emergency_contact_phone: input.emergencyContactPhone })
   res.status(201).json(await sessionResponse(user))
 })
 app.post("/api/auth/login", authLimiter, async (req, res) => {

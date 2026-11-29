@@ -18,6 +18,14 @@ interface SessionProfile {
   profile: VictimProfile | null
 }
 
+export interface CepLookup {
+  cep: string
+  address: string
+  district: string
+  city: string
+  state: string
+}
+
 @Injectable({ providedIn: "root" })
 export class ApiService {
   private readonly http = inject(HttpClient)
@@ -34,6 +42,12 @@ export class ApiService {
 
   register(input: RegisterVictimInput): Promise<AuthSession> {
     return firstValueFrom(this.http.post<AuthSession>(`${this.baseUrl}/auth/register`, input))
+  }
+
+  lookupCep(cep: string): Promise<CepLookup> {
+    return firstValueFrom(
+      this.http.get<CepLookup>(`${this.baseUrl}/cep/${encodeURIComponent(cep)}`),
+    )
   }
 
   session(): Promise<SessionProfile> {

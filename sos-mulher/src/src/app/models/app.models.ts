@@ -15,6 +15,7 @@ export interface User {
 export interface RegisterVictimInput {
   name: string
   cpf: string
+  cep: string
   password: string
   phone: string
   photo?: string
@@ -34,6 +35,7 @@ export interface AuthSession {
 export interface VictimProfile {
   id: string
   userId: string
+  cep?: string
   address: string
   district: string
   city: string
