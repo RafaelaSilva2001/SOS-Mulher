@@ -1,8 +1,9 @@
 import { NgModule } from "@angular/core"
-import { HttpClientModule } from "@angular/common/http"
+import { HTTP_INTERCEPTORS, HttpClientModule } from "@angular/common/http"
 import { BrowserModule } from "@angular/platform-browser"
 import { FormsModule } from "@angular/forms"
 import { RouteReuseStrategy } from "@angular/router"
+import { ActionNotificationInterceptor } from "./services/action-notification.interceptor"
 import { IonicModule, IonicRouteStrategy } from "@ionic/angular"
 import { AppComponent } from "./app.component"
 import { AppRoutingModule } from "./routes/app-routing.module"
@@ -38,7 +39,10 @@ import { VictimTabsPage } from "./pages/victim-tabs/victim-tabs.page"
     IonicModule.forRoot({ mode: "md" }),
     AppRoutingModule,
   ],
-  providers: [{ provide: RouteReuseStrategy, useClass: IonicRouteStrategy }],
+  providers: [
+    { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
+    { provide: HTTP_INTERCEPTORS, useClass: ActionNotificationInterceptor, multi: true },
+  ],
   bootstrap: [AppComponent],
 })
 export class AppModule {}

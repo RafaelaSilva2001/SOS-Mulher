@@ -7,13 +7,14 @@ Aplicativo Ionic/Angular com uma API local em Node.js, Express, TypeScript e SQL
 Requisitos: Node.js 24 ou superior e npm.
 
 ```powershell
-cd sos-mulher
-npm install
-npm --prefix backend install
+npm install --prefix sos-mulher
+npm install --prefix sos-mulher/backend
 npm start
 ```
 
-O comando inicia o aplicativo em [http://localhost:8100](http://localhost:8100) e a API em `http://127.0.0.1:3000`. O Angular encaminha as chamadas `/api` para o backend durante o desenvolvimento.
+O comando inicia o aplicativo em [http://localhost:8101](http://localhost:8101) e a API em `http://127.0.0.1:3000`. O Angular encaminha as chamadas `/api` para o backend durante o desenvolvimento.
+
+As credenciais públicas do Supabase podem ser configuradas em `.env.local` dentro de `sos-mulher/`. A configuração Angular correspondente está em `src/src/app/config/supabase.config.ts`.
 
 Contas fictícias de demonstração (criadas somente fora de `NODE_ENV=production`):
 

@@ -62,8 +62,6 @@ export interface Occurrence {
   victimUserId: string
   status: OccurrenceStatus
   createdAt: string
-  latitude: number
-  longitude: number
   assignedTeamId?: string
   acceptedAt?: string
   finishedAt?: string

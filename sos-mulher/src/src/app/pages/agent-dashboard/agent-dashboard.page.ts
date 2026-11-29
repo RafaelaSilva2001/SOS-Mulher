@@ -1,18 +1,36 @@
-import { Component, computed, signal } from "@angular/core"
+import { Component, computed, inject, OnInit, signal } from "@angular/core"
 import { Router } from "@angular/router"
 import { OccurrenceController } from "../../controllers/occurrence.controller"
 import { Occurrence, OccurrenceStatus, User } from "../../models/app.models"
 import { AppDataService } from "../../services/app-data.service"
 import { AuthController } from "../../controllers/auth.controller"
+import { RealtimeService } from "../../services/realtime.service"
 
 @Component({
   standalone: false,
   templateUrl: "./agent-dashboard.page.html",
 })
-export class AgentDashboardPage {
+export class AgentDashboardPage implements OnInit {
+  private readonly occurrences = inject(OccurrenceController)
+  readonly data = inject(AppDataService)
+  private readonly auth = inject(AuthController)
+  private readonly router = inject(Router)
+  private readonly realtime = inject(RealtimeService)
+
   readonly filter = signal<OccurrenceStatus>("open")
   readonly user = this.auth.currentUser
+  readonly alertMessage = signal("")
+  readonly browserNotificationSupported = typeof Notification !== "undefined"
   error = ""
+  private seenOccurrenceIds: Set<string> | null = null
+  private fallbackTimer?: number
+  private realtimeCleanup?: () => void
+  private viewActive = false
+  private alertTimer?: number
+  private isRefreshing = false
+  private soundEnabled = false
+  private sirenAudio?: HTMLAudioElement
+
   readonly visibleOccurrences = computed(() =>
     this.occurrences.byStatus(this.filter()),
   )
@@ -23,18 +41,124 @@ export class AgentDashboardPage {
     () => this.occurrences.occurrences().filter((item) => item.status === "finished").length,
   )
 
-  constructor(
-    private readonly occurrences: OccurrenceController,
-    readonly data: AppDataService,
-    private readonly auth: AuthController,
-    private readonly router: Router,
-  ) {}
-
   ngOnInit(): void {
-    void Promise.all([this.occurrences.load(), this.data.loadTeams()]).catch((error: unknown) => {
-      console.error("Could not load the agent dashboard.", error)
+    void this.data.loadTeams().catch((error: unknown) => {
+      console.error("Não foi possível carregar as equipes da central.", error)
       this.error = "Não foi possível carregar os dados da central."
     })
+  }
+
+  ionViewWillEnter(): void {
+    this.viewActive = true
+    void this.connectRealtime()
+    void this.refreshOccurrences()
+    this.fallbackTimer = window.setInterval(() => void this.refreshOccurrences(), 60000)
+  }
+
+  ionViewWillLeave(): void {
+    this.viewActive = false
+    if (this.fallbackTimer !== undefined) window.clearInterval(this.fallbackTimer)
+    if (this.alertTimer !== undefined) window.clearTimeout(this.alertTimer)
+    this.fallbackTimer = undefined
+    this.realtimeCleanup?.()
+    this.realtimeCleanup = undefined
+    this.sirenAudio?.pause()
+    this.alertTimer = undefined
+  }
+
+  private async connectRealtime(): Promise<void> {
+    try {
+      const unsubscribe = await this.realtime.subscribeToOccurrenceUpdates(() => void this.refreshOccurrences())
+      if (this.viewActive) this.realtimeCleanup = unsubscribe
+      else unsubscribe()
+    } catch (error) {
+      console.warn("Não foi possível iniciar as atualizações em tempo real; a atualização de contingência continuará ativa.", error)
+    }
+  }
+
+  private async refreshOccurrences(): Promise<void> {
+    if (this.isRefreshing) return
+    this.isRefreshing = true
+    try {
+      await this.occurrences.load()
+      this.error = ""
+      const current = this.occurrences.occurrences()
+      if (this.seenOccurrenceIds === null) {
+        this.seenOccurrenceIds = new Set(current.map((item) => item.id))
+        return
+      }
+
+      const newAlerts = current.filter(
+        (item) => item.status === "open" && !this.seenOccurrenceIds?.has(item.id),
+      )
+      this.seenOccurrenceIds = new Set(current.map((item) => item.id))
+      if (newAlerts.length > 0) this.notifyNewOccurrences(newAlerts)
+    } catch (error) {
+      console.error("Não foi possível atualizar os chamados da central.", error)
+      this.error = "Não foi possível atualizar os chamados. Verifique a conexão."
+    } finally {
+      this.isRefreshing = false
+    }
+  }
+
+  private notifyNewOccurrences(items: Occurrence[]): void {
+    const first = items[0]
+    const victimName = first.victim?.name ?? "Uma usuária"
+    const message = items.length === 1
+      ? `Novo chamado de emergência: ${victimName}.`
+      : `${items.length} novos chamados de emergência.`
+
+    this.alertMessage.set(message)
+    if (this.alertTimer !== undefined) window.clearTimeout(this.alertTimer)
+    this.alertTimer = window.setTimeout(() => this.alertMessage.set(""), 10000)
+
+    if (this.soundEnabled) this.playSiren()
+    if (this.browserNotificationSupported && Notification.permission === "granted") {
+      try {
+        const notification = new Notification("SOS Mulher — novo alerta", {
+          body: message,
+          tag: `sos-mulher-${first.id}`,
+        })
+        notification.onclick = () => {
+          window.focus()
+          this.open(first)
+          notification.close()
+        }
+      } catch (error) {
+        console.warn("Não foi possível exibir uma notificação do navegador.", error)
+      }
+    }
+  }
+
+  async enableNotifications(): Promise<void> {
+    this.soundEnabled = true
+    try {
+      this.sirenAudio ??= new Audio("/assets/audio/sirene-policial.mp3")
+      this.sirenAudio.preload = "auto"
+      this.sirenAudio.load()
+    } catch (error) {
+      console.warn("O áudio de alerta não está disponível neste navegador.", error)
+    }
+
+    if (!this.browserNotificationSupported) {
+      this.alertMessage.set("Avisos visuais e sonoros ativados enquanto a central estiver aberta.")
+    } else {
+      try {
+        const permission = await Notification.requestPermission()
+        if (permission === "granted") {
+          this.alertMessage.set("Avisos sonoros e notificações do navegador ativados.")
+        } else if (permission === "denied") {
+          this.alertMessage.set("Som ativado. As notificações do navegador foram bloqueadas nas configurações.")
+        } else {
+          this.alertMessage.set("Som ativado. Permita notificações do navegador para receber avisos do sistema.")
+        }
+      } catch (error) {
+        console.warn("Não foi possível solicitar a permissão para notificações do navegador.", error)
+        this.alertMessage.set("Som ativado; notificações do navegador indisponíveis neste ambiente.")
+      }
+    }
+    if (this.alertTimer !== undefined) window.clearTimeout(this.alertTimer)
+    this.alertTimer = window.setTimeout(() => this.alertMessage.set(""), 8000)
   }
 
   changeFilter(event: CustomEvent): void {
@@ -47,7 +171,8 @@ export class AgentDashboardPage {
 
   address(item: Occurrence): string {
     const profile = item.profile
-    return profile ? `${profile.address} · ${profile.district}` : "Localização recebida"
+    if (!profile) return "Endereço não informado"
+    return [profile.address?.trim(), profile.district?.trim()].filter(Boolean).join(" · ") || "Endereço não informado"
   }
 
   label(status: OccurrenceStatus): string {
@@ -67,16 +192,14 @@ export class AgentDashboardPage {
   }
 
   playSiren(): void {
-    const context = new AudioContext()
-    const oscillator = context.createOscillator()
-    const gain = context.createGain()
-    oscillator.connect(gain)
-    gain.connect(context.destination)
-    oscillator.type = "sawtooth"
-    oscillator.frequency.setValueAtTime(620, context.currentTime)
-    oscillator.frequency.linearRampToValueAtTime(940, context.currentTime + 0.5)
-    gain.gain.setValueAtTime(0.1, context.currentTime)
-    oscillator.start()
-    oscillator.stop(context.currentTime + 0.8)
+    try {
+      const audio = this.sirenAudio ??= new Audio("/assets/audio/sirene-policial.mp3")
+      audio.volume = 0.7
+      audio.pause()
+      audio.currentTime = 0
+      void audio.play().catch(() => console.warn("Não foi possível reproduzir o áudio de alerta."))
+    } catch {
+      console.warn("Não foi possível reproduzir o áudio de alerta.")
+    }
   }
 }

@@ -1,8 +1,9 @@
 <ion-header>
   <ion-toolbar class="agent-toolbar">
     <ion-title>Central de atendimento</ion-title>
-    <ion-button slot="end" fill="clear" aria-label="Tocar sirene" (click)="playSiren()">
+    <ion-button slot="end" fill="clear" aria-label="Ativar avisos sonoros e notificações" (click)="enableNotifications()">
       <ion-icon name="notifications-outline" />
+      <span class="notification-button-label">Ativar alertas</span>
     </ion-button>
   </ion-toolbar>
 </ion-header>
@@ -18,7 +19,13 @@
     </section>
 
     <section class="list-section">
-      @if (error) { <p class="form-error" role="alert">{{ error }}</p> }
+      @if (alertMessage()) {
+        <div class="live-alert" role="alert" aria-live="assertive">
+          <ion-icon name="alert-circle" aria-hidden="true" />
+          <span>{{ alertMessage() }}</span>
+        </div>
+      }
+      @if (error) { <p class="form-error" role="status">{{ error }}</p> }
       <div class="section-heading"><div><p class="eyebrow">Ocorrências</p><h2>Chamados recentes</h2></div></div>
       <ion-segment [value]="filter()" (ionChange)="changeFilter($event)">
         <ion-segment-button value="open">Em aberto</ion-segment-button>
@@ -42,16 +49,17 @@
               <img [src]="victim(item)?.photo" [alt]="'Foto de ' + victim(item)?.name" />
               <div><h3>{{ victim(item)?.name }}</h3><p><ion-icon name="locate-outline" /> {{ address(item) }}</p></div>
             </div>
-            <div class="occurrence-footer"><span>Recebido agora</span><strong>Ver chamado</strong></div>
+            <div class="occurrence-footer"><span>Chamado recebido</span><strong>Ver chamado</strong></div>
           </button>
         } @empty {
           <div class="empty-state">
             <ion-icon name="radio-outline" />
             <h3>{{ emptyTitle() }}</h3>
-            <p>{{ filter() === "open" ? "Novos pedidos de socorro aparecerão aqui." : "Não há registros nesta categoria." }}</p>
+            <p>{{ filter() === "open" ? "Novos pedidos de socorro aparecerão aqui automaticamente." : "Não há registros nesta categoria." }}</p>
           </div>
         }
       </div>
+      <p class="refresh-hint">Novos chamados chegam em tempo real. Se a conexão em tempo real falhar, a lista será atualizada automaticamente a cada minuto.</p>
     </section>
   </main>
 </ion-content>

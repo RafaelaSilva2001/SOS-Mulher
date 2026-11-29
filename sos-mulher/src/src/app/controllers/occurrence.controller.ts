@@ -1,12 +1,15 @@
-import { computed, Injectable } from "@angular/core"
+import { computed, inject, Injectable } from "@angular/core"
 import { AuthController } from "./auth.controller"
-import { GeolocationService } from "../services/geolocation.service"
 import { ApiService } from "../services/api.service"
 import { AppDataService } from "../services/app-data.service"
 import { Occurrence, OccurrenceStatus } from "../models/app.models"
 
 @Injectable({ providedIn: "root" })
 export class OccurrenceController {
+  private readonly api = inject(ApiService)
+  private readonly data = inject(AppDataService)
+  private readonly auth = inject(AuthController)
+
   readonly occurrences = this.data.occurrences
   readonly currentVictimOccurrence = computed(() => {
     const user = this.auth.currentUser()
@@ -15,13 +18,6 @@ export class OccurrenceController {
       (item) => item.victimUserId === user.id && item.status !== "finished",
     ) ?? this.occurrences().find((item) => item.victimUserId === user.id)
   })
-
-  constructor(
-    private readonly api: ApiService,
-    private readonly data: AppDataService,
-    private readonly auth: AuthController,
-    private readonly geolocation: GeolocationService,
-  ) {}
 
   load(): Promise<void> {
     return this.data.loadOccurrences()
@@ -34,8 +30,11 @@ export class OccurrenceController {
   async requestHelp(): Promise<Occurrence | undefined> {
     const user = this.auth.currentUser()
     if (!user || user.role !== "victim") return
-    const location = await this.geolocation.getCurrentPosition()
-    const occurrence = await this.api.createOccurrence(location.latitude, location.longitude)
+    const active = this.occurrences().find(
+      (item) => item.victimUserId === user.id && item.status !== "finished",
+    )
+    if (active) return active
+    const occurrence = await this.api.createOccurrence()
     this.data.upsertOccurrence(occurrence)
     return occurrence
   }

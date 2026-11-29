@@ -1,0 +1,14 @@
+{
+  "name": "sos-mulher-workspace",
+  "private": true,
+  "scripts": {
+    "start": "npm --prefix sos-mulher start",
+    "start:api": "npm --prefix sos-mulher run start:api",
+    "build": "npm --prefix sos-mulher run build:full",
+    "lint": "npm --prefix sos-mulher run lint",
+    "test": "npm --prefix sos-mulher test -- --watch=false"
+  },
+  "dependencies": {
+    "@supabase/server": "^1.9.2"
+  }
+}

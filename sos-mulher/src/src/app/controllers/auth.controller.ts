@@ -1,4 +1,4 @@
-import { computed, Injectable, signal } from "@angular/core"
+import { computed, inject, Injectable, signal } from "@angular/core"
 import { HttpErrorResponse } from "@angular/common/http"
 import {
   AuthSession,
@@ -15,12 +15,27 @@ const SESSION_KEY = "sos-mulher-session"
 
 @Injectable({ providedIn: "root" })
 export class AuthController {
+  private readonly api = inject(ApiService)
   private readonly storedSession = this.readSession()
   readonly currentUser = signal<User | null>(this.storedSession?.user ?? null)
   readonly isVictim = computed(() => this.currentUser()?.role === "victim")
   readonly victimProfile = signal<VictimProfile | undefined>(this.storedSession?.profile ?? undefined)
 
-  constructor(private readonly api: ApiService) {}
+  constructor() {
+    if (this.storedSession) void this.refreshSavedSession()
+  }
+
+  private async refreshSavedSession(): Promise<void> {
+    try {
+      const session = await this.api.session()
+      if (this.currentUser()?.id !== session.user.id) return
+      this.currentUser.set(session.user)
+      this.victimProfile.set(session.profile ?? undefined)
+      this.persistCurrentSession()
+    } catch {
+      // Mantém os dados locais até a API voltar; fotos privadas serão renovadas na próxima sincronização.
+    }
+  }
 
   async login(role: UserRole, cpf: string, password: string): Promise<boolean> {
     try {
@@ -82,7 +97,7 @@ export class AuthController {
         return { user: session.user, profile: session.profile ?? null }
       }
     } catch (error) {
-      console.error("Could not restore the saved session.", error)
+      console.error("Não foi possível restaurar a sessão salva.", error)
     }
     localStorage.removeItem(TOKEN_KEY)
     localStorage.removeItem(SESSION_KEY)

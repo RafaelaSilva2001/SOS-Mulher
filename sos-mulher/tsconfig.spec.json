@@ -8,9 +8,9 @@
     ]
   },
   "include": [
-    "src/**/*.spec.ts",
-    "src/**/*.d.ts",
-    "src/test-setup.ts",
-    "src/**/*.module.ts"
+    "src/src/**/*.spec.ts",
+    "src/src/**/*.d.ts",
+    "src/src/test-setup.ts",
+    "src/src/**/*.module.ts"
   ]
 }
