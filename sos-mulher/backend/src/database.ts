@@ -74,7 +74,12 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   })
   const text = await response.text()
   if (!response.ok) {
-    console.error("Erro na API REST do Supabase", response.status)
+    const code = text.match(/"code"\s*:\s*"([A-Z0-9]+)"/)?.[1]
+    console.error("Erro na API REST do Supabase", {
+      status: response.status,
+      resource: path.split("?")[0],
+      ...(code ? { code } : {}),
+    })
     throw new Error("Falha ao acessar o banco de dados.")
   }
   return (text ? JSON.parse(text) : null) as T
