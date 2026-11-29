@@ -1279,3 +1279,33 @@ ion-select:focus-within { outline: 3px solid #173a72; outline-offset: 3px; }
   color: #173a72;
   background: #e6eefb;
 }
+
+.form-progress {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+ion-button,
+ion-tab-button,
+.profile-photo,
+.panic-button,
+.occurrence-card {
+  min-height: 44px;
+}
+
+.panic-button {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+@media (forced-colors: active) {
+  button:focus-visible,
+  a:focus-visible,
+  ion-button:focus-visible,
+  ion-input:focus-within,
+  ion-select:focus-within {
+    outline: 3px solid Highlight;
+  }
+}

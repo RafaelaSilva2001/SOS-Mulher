@@ -1,14 +1,14 @@
 <ion-tabs>
   <ion-tab-bar slot="bottom">
-    <ion-tab-button tab="ocorrencias" href="/agente/ocorrencias">
+    <ion-tab-button tab="ocorrencias" href="/agente/ocorrencias" aria-label="Ver ocorrências">
       <ion-icon name="radio-outline" />
       <ion-label>Ocorrências</ion-label>
     </ion-tab-button>
-    <ion-tab-button tab="equipes" href="/agente/equipes">
+    <ion-tab-button tab="equipes" href="/agente/equipes" aria-label="Ver equipe operacional">
       <ion-icon name="people-outline" />
       <ion-label>Equipe</ion-label>
     </ion-tab-button>
-    <ion-tab-button (click)="logout()">
+    <ion-tab-button (click)="logout()" aria-label="Sair da conta">
       <ion-icon name="log-out-outline" />
       <ion-label>Sair</ion-label>
     </ion-tab-button>

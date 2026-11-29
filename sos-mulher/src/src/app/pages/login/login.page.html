@@ -37,10 +37,21 @@
         [(ngModel)]="password"
       />
       @if (error) {
-        <div class="error-note">{{ error }}</div>
+        <div class="error-note" role="alert" aria-live="assertive">{{ error }}</div>
       }
-      <ion-button expand="block" class="primary-action" (click)="login()">
-        Entrar com segurança
+      <ion-button
+        expand="block"
+        class="primary-action"
+        [disabled]="!canSubmit"
+        [attr.aria-busy]="submitting"
+        (click)="login()"
+      >
+        @if (submitting) {
+          <ion-spinner name="crescent" aria-hidden="true" />
+          <span>Entrando…</span>
+        } @else {
+          <span>Entrar com segurança</span>
+        }
       </ion-button>
       @if (role === "victim") {
         <ion-button fill="clear" expand="block" routerLink="/cadastro">

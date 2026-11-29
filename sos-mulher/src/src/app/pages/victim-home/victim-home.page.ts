@@ -26,13 +26,20 @@ export class VictimHomePage implements OnInit {
       sessionStorage.removeItem("sos-mulher-cadastro-sucesso")
       this.registrationSuccess.set(true)
     }
+    void this.loadOccurrences()
+  }
+
+  async loadOccurrences(): Promise<void> {
     this.loading.set(true)
-    void this.occurrences.load()
-      .catch((error: unknown) => {
-        console.error("Não foi possível carregar os chamados.", error)
-        this.error = "Não foi possível carregar seus chamados. Verifique sua conexão e tente novamente."
-      })
-      .finally(() => this.loading.set(false))
+    this.error = ""
+    try {
+      await this.occurrences.load()
+    } catch (error: unknown) {
+      console.error("Não foi possível carregar os chamados.", error)
+      this.error = "Não foi possível carregar seus chamados. Verifique sua conexão e tente novamente."
+    } finally {
+      this.loading.set(false)
+    }
   }
 
   async requestHelp(): Promise<void> {
