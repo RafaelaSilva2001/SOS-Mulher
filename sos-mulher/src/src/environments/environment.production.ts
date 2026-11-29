@@ -1,5 +1,5 @@
 export const environment = {
   production: true,
-  // Substitua pelo endereço HTTPS público do backend, incluindo /api.
-  apiBaseUrl: "https://SEU_BACKEND_PUBLICO/api",
+  // O Vercel encaminha estas rotas para a função serverless da API.
+  apiBaseUrl: "/api",
 } as const

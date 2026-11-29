@@ -160,10 +160,15 @@ app.use((error: unknown, _req: express.Request, res: express.Response, _next: ex
   if (error instanceof SyntaxError && "body" in error) { res.status(400).json({ error: "JSON inválido." }); return }
   console.error(error); res.status(500).json({ error: "Erro interno do servidor." })
 })
-const server = app.listen(port, host, () => console.log(`API do SOS Mulher escutando em ${host}:${port}`))
-void ensurePrivateProfilePhotoBucket().then(
-  () => console.log("Bucket privado de fotos do Supabase verificado."),
-  () => console.warn("Bucket privado de fotos não pôde ser verificado; o servidor continua disponível."),
-)
-function shutdown(): void { server.close(() => process.exit(0)) }
-process.on("SIGINT", shutdown); process.on("SIGTERM", shutdown)
+
+export default app
+
+if (process.env.VERCEL !== "1") {
+  const server = app.listen(port, host, () => console.log(`API do SOS Mulher escutando em ${host}:${port}`))
+  void ensurePrivateProfilePhotoBucket().then(
+    () => console.log("Bucket privado de fotos do Supabase verificado."),
+    () => console.warn("Bucket privado de fotos não pôde ser verificado; o servidor continua disponível."),
+  )
+  function shutdown(): void { server.close(() => process.exit(0)) }
+  process.on("SIGINT", shutdown); process.on("SIGTERM", shutdown)
+}
