@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: sos-mulher
+    runtime: node
+    rootDir: sos-mulher
+    buildCommand: npm ci && npm --prefix backend install && npm run build:full
+    startCommand: npm --prefix backend start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      - key: SUPABASE_PHOTOS_BUCKET
+        value: fotos-perfil
+      - key: JWT_SECRET
+        generateValue: true

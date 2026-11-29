@@ -1,5 +1,7 @@
 import "dotenv/config"
 import { randomUUID } from "node:crypto"
+import { resolve } from "node:path"
+import { fileURLToPath } from "node:url"
 import express from "express"
 import { rateLimit } from "express-rate-limit"
 import helmet from "helmet"
@@ -13,9 +15,9 @@ import { ensurePrivateProfilePhotoBucket, InvalidPhotoError, signedPhotoUrl, upl
 
 const app = express()
 const port = Number(process.env.PORT ?? 3000)
-const host = process.env.HOST ?? "127.0.0.1"
+const host = process.env.HOST ?? "0.0.0.0"
 app.disable("x-powered-by")
-app.use(helmet())
+app.use("/api", helmet())
 const capacitorOrigins = new Set(
   (process.env.CORS_ORIGINS ?? "https://localhost,http://localhost")
     .split(",")
@@ -153,6 +155,18 @@ app.post("/api/support-requests", requireAuth, requireRole("agent"), async (req,
   await updateRows("teams", `id=${eq(team.id)}`, { status: "en-route" })
   res.status(201).json({ protocol, status: "assigned", assignedTeamId: team.id, estimatedArrivalMinutes: 4, distanceKm: 1.8 })
 })
+
+const frontendDirectory = fileURLToPath(new URL("../../www/", import.meta.url))
+app.use(express.static(frontendDirectory))
+app.use((request, response, next) => {
+  if (request.method !== "GET" || request.path === "/api" || request.path.startsWith("/api/")) {
+    next()
+    return
+  }
+  response.sendFile(resolve(frontendDirectory, "index.html"), (error) => {
+    if (error) next(error)
+  })
+})
 app.use((_req, _res, next) => next(new HttpError(404, "Rota não encontrada.")))
 app.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   if (error instanceof HttpError) { res.status(error.status).json({ error: error.message }); return }
@@ -161,14 +175,10 @@ app.use((error: unknown, _req: express.Request, res: express.Response, _next: ex
   console.error(error); res.status(500).json({ error: "Erro interno do servidor." })
 })
 
-export default app
-
-if (process.env.VERCEL !== "1") {
-  const server = app.listen(port, host, () => console.log(`API do SOS Mulher escutando em ${host}:${port}`))
-  void ensurePrivateProfilePhotoBucket().then(
-    () => console.log("Bucket privado de fotos do Supabase verificado."),
-    () => console.warn("Bucket privado de fotos não pôde ser verificado; o servidor continua disponível."),
-  )
-  function shutdown(): void { server.close(() => process.exit(0)) }
-  process.on("SIGINT", shutdown); process.on("SIGTERM", shutdown)
-}
+const server = app.listen(port, host, () => console.log(`SOS Mulher disponível em ${host}:${port}`))
+void ensurePrivateProfilePhotoBucket().then(
+  () => console.log("Bucket privado de fotos do Supabase verificado."),
+  () => console.warn("Bucket privado de fotos não pôde ser verificado; o servidor continua disponível."),
+)
+function shutdown(): void { server.close(() => process.exit(0)) }
+process.on("SIGINT", shutdown); process.on("SIGTERM", shutdown)

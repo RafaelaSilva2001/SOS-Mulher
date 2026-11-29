@@ -1,5 +1,5 @@
 export const environment = {
   production: true,
-  // O Vercel encaminha estas rotas para a função serverless da API.
+  // O serviço Render entrega o frontend e a API sob a mesma origem.
   apiBaseUrl: "/api",
 } as const
