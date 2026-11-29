@@ -1,7 +1,7 @@
 import "dotenv/config"
 import { randomUUID } from "node:crypto"
 import express from "express"
-import rateLimit from "express-rate-limit"
+import { rateLimit } from "express-rate-limit"
 import helmet from "helmet"
 import bcrypt from "bcryptjs"
 import { z } from "zod"
