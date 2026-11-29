@@ -20,7 +20,7 @@ export async function requireAuth(request: Request, response: Response, next: Ne
   try {
     const payload = jwt.verify(token, jwtSecret)
     if (typeof payload === "string" || typeof payload.sub !== "string") { response.status(401).json({ error: "Sessão inválida." }); return }
-    const rows = await selectRows<AuthUser>("users", `select=id,role,name,cpf,phone,photo&id=${eq(payload.sub)}&limit=1`)
+    const rows = await selectRows<AuthUser>("users", `select=id,role,name,phone,photo&id=${eq(payload.sub)}&limit=1`)
     if (!rows[0]) { response.status(401).json({ error: "Sessão inválida." }); return }
     request.authUser = rows[0]
     next()

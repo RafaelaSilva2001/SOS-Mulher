@@ -16,17 +16,19 @@
         <ion-segment-button value="agent">Sou agente</ion-segment-button>
       </ion-segment>
       <p class="helper">
-        {{ role === "victim" ? "Acesse seu botão de socorro." : "Acesso exclusivo para agentes." }}
+        {{ role === "victim" ? "Acesse seu botão de socorro." : "Acesso exclusivo para agentes autorizados." }}
       </p>
 
       <ion-input
-        label="CPF"
+        [label]="role === 'victim' ? 'CPF' : 'Matrícula'"
         labelPlacement="stacked"
         fill="outline"
-        inputmode="numeric"
-        maxlength="14"
-        [(ngModel)]="cpf"
-        (ionInput)="maskCpf($event)"
+        [inputmode]="role === 'victim' ? 'numeric' : 'text'"
+        [maxlength]="role === 'victim' ? 14 : 32"
+        [attr.autocapitalize]="role === 'agent' ? 'characters' : 'off'"
+        autocomplete="username"
+        [(ngModel)]="identifier"
+        (ionInput)="formatIdentifier($event)"
       />
       <ion-input
         class="field-gap"
@@ -59,7 +61,8 @@
         </ion-button>
       }
       <div class="secure-note">
-        <ion-icon name="lock-closed-outline" /> Acesse com seu CPF e senha cadastrados.
+        <ion-icon name="lock-closed-outline" />
+        {{ role === "victim" ? "Acesse com seu CPF e senha cadastrados." : "Acesse com sua matrícula institucional e senha." }}
       </div>
     </section>
   </main>

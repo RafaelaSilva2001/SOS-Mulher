@@ -9,6 +9,7 @@ import {
   SupportRequest,
   Team,
   User,
+  UserRole,
   VictimProfile,
 } from "../models/app.models"
 
@@ -22,9 +23,12 @@ export class ApiService {
   private readonly http = inject(HttpClient)
   private readonly baseUrl = environment.apiBaseUrl.replace(/\/+$/, "")
 
-  login(role: string, cpf: string, password: string): Promise<AuthSession> {
+  login(role: UserRole, identifier: string, password: string): Promise<AuthSession> {
+    const credentials = role === "victim"
+      ? { role, cpf: identifier, password }
+      : { role, registration: identifier, password }
     return firstValueFrom(
-      this.http.post<AuthSession>(`${this.baseUrl}/auth/login`, { role, cpf, password }),
+      this.http.post<AuthSession>(`${this.baseUrl}/auth/login`, credentials),
     )
   }
 

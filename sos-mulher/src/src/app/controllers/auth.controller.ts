@@ -8,7 +8,7 @@ import {
   VictimProfile,
 } from "../models/app.models"
 import { ApiService } from "../services/api.service"
-import { formatCpf } from "../utils/masks"
+import { formatCpf, formatMatricula } from "../utils/masks"
 
 const TOKEN_KEY = "sos-mulher-token"
 const SESSION_KEY = "sos-mulher-session"
@@ -37,9 +37,10 @@ export class AuthController {
     }
   }
 
-  async login(role: UserRole, cpf: string, password: string): Promise<boolean> {
+  async login(role: UserRole, identifier: string, password: string): Promise<boolean> {
     try {
-      this.saveSession(await this.api.login(role, formatCpf(cpf), password))
+      const credential = role === "victim" ? formatCpf(identifier) : formatMatricula(identifier)
+      this.saveSession(await this.api.login(role, credential, password))
       return true
     } catch (error) {
       if (error instanceof HttpErrorResponse && error.status === 401) return false

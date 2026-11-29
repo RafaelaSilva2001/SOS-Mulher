@@ -41,27 +41,33 @@ class HttpError extends Error {
   constructor(readonly status: number, message: string) { super(message) }
 }
 const cpfSchema = z.string().transform((value) => value.replace(/\D/g, "")).refine((value) => value.length === 11, "CPF inválido.")
+const registrationLoginSchema = z.string().trim().transform((value) => value.replace(/\s+/g, "").toUpperCase()).refine((value) => /^[A-Z0-9][A-Z0-9._/-]{1,31}$/.test(value), "Matrícula inválida.")
 const phoneSchema = z.string().min(8).max(30)
 const photoSchema = z.string().max(7_000_000).nullable().optional()
 const registrationSchema = z.object({ name: z.string().trim().min(2).max(120), cpf: cpfSchema, phone: phoneSchema, password: z.string().min(8).max(128), photo: photoSchema, address: z.string().trim().max(200).default(""), district: z.string().trim().max(100).default(""), emergencyContactName: z.string().trim().max(120).default(""), emergencyContactPhone: z.string().max(30).default(""), accepted: z.literal(true) })
-const loginSchema = z.object({ role: z.enum(["victim", "agent"]), cpf: cpfSchema, password: z.string().min(1).max(128) })
+const loginSchema = z.discriminatedUnion("role", [
+  z.object({ role: z.literal("victim"), cpf: cpfSchema, password: z.string().min(1).max(128) }),
+  z.object({ role: z.literal("agent"), registration: registrationLoginSchema, password: z.string().min(1).max(128) }),
+])
 const profileSchema = z.object({ name: z.string().trim().min(2).max(120).optional(), phone: phoneSchema.optional(), photo: photoSchema, address: z.string().trim().max(200).optional(), district: z.string().trim().max(100).optional(), emergencyContactName: z.string().trim().max(120).optional(), emergencyContactPhone: z.string().max(30).optional() }).refine((value) => Object.keys(value).length > 0, "Informe ao menos um campo.")
 const parse = <T>(schema: z.ZodType<T>, body: unknown): T => { const result = schema.safeParse(body); if (!result.success) throw new HttpError(400, result.error.issues[0]?.message ?? "Dados inválidos."); return result.data }
-const userFields = "id,role,name,cpf,phone,photo"
+const userFields = "id,role,name,phone,photo"
+const victimLoginFields = `${userFields},cpf,password_hash`
+const agentLoginFields = `${userFields},password_hash`
 const profileFields = "id,user_id,address,district,city,state,emergency_contact_name,emergency_contact_phone"
-type DbUser = AuthUser & { password_hash?: string }
+type DbUser = AuthUser & { cpf?: string | null; password_hash?: string }
 type DbProfile = { id: string; user_id: string; address: string; district: string; city: string; state: string; emergency_contact_name: string; emergency_contact_phone: string }
 type DbOccurrence = { id: string; victim_user_id: string; status: OccurrenceStatus; created_at: string; assigned_team_id?: string; accepted_at?: string; finished_at?: string }
-const userById = async (id: string) => (await selectRows<DbUser>("users", `select=${userFields}&id=${eq(id)}&limit=1`))[0]
+const userById = async (id: string, includeCpf = false) => (await selectRows<DbUser>("users", `select=${includeCpf ? `${userFields},cpf` : userFields}&id=${eq(id)}&limit=1`))[0]
 const victimProfileByUserId = async (id: string) => (await selectRows<DbProfile>("victim_profiles", `select=${profileFields}&user_id=${eq(id)}&limit=1`))[0]
 const formatProfile = (p?: DbProfile) => p ? ({ id: p.id, userId: p.user_id, address: p.address, district: p.district, city: p.city, state: p.state, emergencyContactName: p.emergency_contact_name, emergencyContactPhone: p.emergency_contact_phone }) : null
-const formatUser = async (u: DbUser): Promise<AuthUser> => {
+const formatUser = async (u: DbUser, includeCpf = false): Promise<AuthUser> => {
   let photo: string | undefined
   try { photo = await signedPhotoUrl(u.photo) }
   catch { console.warn("Não foi possível gerar o link temporário da foto; os demais dados foram mantidos.") }
-  return { id: u.id, role: u.role, name: u.name, cpf: u.cpf, phone: u.phone, photo }
+  return { id: u.id, role: u.role, name: u.name, ...(includeCpf && u.role === "victim" && u.cpf ? { cpf: u.cpf } : {}), phone: u.phone, photo }
 }
-const sessionResponse = async (u: DbUser) => ({ token: issueToken({ id: u.id, role: u.role, name: u.name, cpf: u.cpf, phone: u.phone }), user: await formatUser(u), profile: u.role === "victim" ? formatProfile(await victimProfileByUserId(u.id)) : null })
+const sessionResponse = async (u: DbUser) => ({ token: issueToken({ id: u.id, role: u.role, name: u.name, phone: u.phone }), user: await formatUser(u, u.role === "victim"), profile: u.role === "victim" ? formatProfile(await victimProfileByUserId(u.id)) : null })
 async function savePhotoForUser(userId: string, photo: string | null | undefined): Promise<string | null | undefined> {
   if (photo == null) return photo
   if (photo.startsWith("data:")) {
@@ -93,11 +99,17 @@ app.post("/api/auth/register", authLimiter, async (req, res) => {
 })
 app.post("/api/auth/login", authLimiter, async (req, res) => {
   const input = parse(loginSchema, req.body)
-  const row = (await selectRows<DbUser>("users", `select=${userFields},password_hash&cpf=${eq(input.cpf)}&role=${eq(input.role)}&limit=1`))[0]
-  if (!row || !bcrypt.compareSync(input.password, row.password_hash ?? "")) throw new HttpError(401, "CPF ou senha inválidos.")
+  let row: DbUser | undefined
+  if (input.role === "victim") {
+    row = (await selectRows<DbUser>("users", `select=${victimLoginFields}&cpf=${eq(input.cpf)}&role=${eq("victim")}&limit=1`))[0]
+  } else {
+    const agent = (await selectRows<{ user_id: string }>("agents", `select=user_id&registration=${eq(input.registration)}&limit=1`))[0]
+    if (agent) row = (await selectRows<DbUser>("users", `select=${agentLoginFields}&id=${eq(agent.user_id)}&role=${eq("agent")}&limit=1`))[0]
+  }
+  if (!row || !bcrypt.compareSync(input.password, row.password_hash ?? "")) throw new HttpError(401, "Identificador ou senha inválidos.")
   res.json(await sessionResponse(row))
 })
-app.get("/api/auth/me", requireAuth, async (req, res) => { const sessionUser = req.authUser!; const user = await userById(sessionUser.id); if (!user) throw new HttpError(401, "Sessão inválida."); res.json({ user: await formatUser(user), profile: user.role === "victim" ? formatProfile(await victimProfileByUserId(user.id)) : null }) })
+app.get("/api/auth/me", requireAuth, async (req, res) => { const sessionUser = req.authUser!; const user = await userById(sessionUser.id, sessionUser.role === "victim"); if (!user) throw new HttpError(401, "Sessão inválida."); res.json({ user: await formatUser(user, sessionUser.role === "victim"), profile: user.role === "victim" ? formatProfile(await victimProfileByUserId(user.id)) : null }) })
 app.patch("/api/profile", requireAuth, requireRole("victim"), async (req, res) => {
   const input = parse(profileSchema, req.body); const id = req.authUser!.id
   const users: Record<string, unknown> = {}; for (const f of ["name", "phone"] as const) if (f in input) users[f] = input[f] ?? null

@@ -28,7 +28,7 @@ export class ProfilePage {
       const profile = this.auth.victimProfile()
       if (!user || !profile) return
       this.name = user.name
-      this.cpf = formatCpf(user.cpf)
+      this.cpf = formatCpf(user.cpf ?? "")
       this.phone = user.phone
       this.photo = user.photo ?? ""
       this.address = profile.address

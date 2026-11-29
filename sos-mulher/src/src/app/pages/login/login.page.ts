@@ -3,7 +3,7 @@ import { HttpErrorResponse } from "@angular/common/http"
 import { Router } from "@angular/router"
 import { AuthController } from "../../controllers/auth.controller"
 import { UserRole } from "../../models/app.models"
-import { formatCpf } from "../../utils/masks"
+import { formatCpf, formatMatricula } from "../../utils/masks"
 
 @Component({
   standalone: false,
@@ -13,24 +13,29 @@ export class LoginPage {
   private readonly auth = inject(AuthController)
   private readonly router = inject(Router)
   role: UserRole = "victim"
-  cpf = ""
+  identifier = ""
   password = ""
   error = ""
   submitting = false
 
   get canSubmit(): boolean {
-    return this.cpf.replace(/\D/g, "").length === 11
+    const identifier = this.role === "victim"
+      ? this.identifier.replace(/\D/g, "").length === 11
+      : /^[A-Z0-9][A-Z0-9._/-]{1,31}$/.test(formatMatricula(this.identifier))
+    return identifier
       && this.password.trim().length >= 6
       && !this.submitting
   }
 
   selectRole(role: UserRole): void {
+    this.role = role
     this.error = ""
-    this.cpf = ""
+    this.identifier = ""
   }
 
-  maskCpf(event: CustomEvent): void {
-    this.cpf = formatCpf(String(event.detail.value ?? ""))
+  formatIdentifier(event: CustomEvent): void {
+    const value = String(event.detail.value ?? "")
+    this.identifier = this.role === "victim" ? formatCpf(value) : formatMatricula(value)
   }
 
   async login(): Promise<void> {
@@ -38,8 +43,10 @@ export class LoginPage {
     this.error = ""
     this.submitting = true
     try {
-      if (!(await this.auth.login(this.role, this.cpf, this.password))) {
-        this.error = "CPF ou senha não encontrados para este perfil."
+      if (!(await this.auth.login(this.role, this.identifier, this.password))) {
+        this.error = this.role === "victim"
+          ? "CPF ou senha inválidos."
+          : "Matrícula ou senha inválidas."
         return
       }
       await this.router.navigateByUrl(

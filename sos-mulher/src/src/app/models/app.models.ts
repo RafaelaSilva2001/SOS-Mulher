@@ -7,7 +7,7 @@ export interface User {
   id: string
   role: UserRole
   name: string
-  cpf: string
+  cpf?: string
   phone: string
   photo?: string
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { formatCpf, formatPhone, onlyDigits } from "./masks"
+import { formatCpf, formatMatricula, formatPhone, onlyDigits } from "./masks"
 
 describe("mask utilities", () => {
   it("removes non-digit characters", () => {
@@ -8,6 +8,10 @@ describe("mask utilities", () => {
 
   it("formats CPF values progressively", () => {
     expect(formatCpf("12345678900")).toBe("123.456.789-00")
+  })
+
+  it("normalizes agent registration values", () => {
+    expect(formatMatricula("  ab- 123 ")).toBe("AB-123")
   })
 
   it("formats mobile phone values", () => {

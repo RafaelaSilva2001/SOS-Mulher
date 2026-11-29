@@ -1,5 +1,5 @@
 export const environment = {
   production: true,
-  // O serviço Render entrega o frontend e a API sob a mesma origem.
-  apiBaseUrl: "/api",
+  // URL HTTPS pública do Render, necessária para builds web e Android.
+  apiBaseUrl: "https://sos-mulher.onrender.com/api",
 } as const
