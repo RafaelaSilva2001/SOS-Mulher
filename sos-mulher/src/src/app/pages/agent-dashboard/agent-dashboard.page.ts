@@ -20,6 +20,7 @@ export class AgentDashboardPage implements OnInit {
   readonly filter = signal<OccurrenceStatus>("open")
   readonly user = this.auth.currentUser
   readonly alertMessage = signal("")
+  readonly soundEnabled = signal(false)
   readonly loading = signal(false)
   readonly browserNotificationSupported = typeof Notification !== "undefined"
   error = ""
@@ -29,7 +30,7 @@ export class AgentDashboardPage implements OnInit {
   private viewActive = false
   private alertTimer?: number
   private isRefreshing = false
-  private soundEnabled = false
+  private testAudioTimer?: number
   private sirenAudio?: HTMLAudioElement
 
   readonly visibleOccurrences = computed(() =>
@@ -60,11 +61,13 @@ export class AgentDashboardPage implements OnInit {
     this.viewActive = false
     if (this.fallbackTimer !== undefined) window.clearInterval(this.fallbackTimer)
     if (this.alertTimer !== undefined) window.clearTimeout(this.alertTimer)
+    if (this.testAudioTimer !== undefined) window.clearTimeout(this.testAudioTimer)
     this.fallbackTimer = undefined
     this.realtimeCleanup?.()
     this.realtimeCleanup = undefined
     this.sirenAudio?.pause()
     this.alertTimer = undefined
+    this.testAudioTimer = undefined
   }
 
   private async connectRealtime(): Promise<void> {
@@ -115,7 +118,7 @@ export class AgentDashboardPage implements OnInit {
     if (this.alertTimer !== undefined) window.clearTimeout(this.alertTimer)
     this.alertTimer = window.setTimeout(() => this.alertMessage.set(""), 10000)
 
-    if (this.soundEnabled) this.playSiren()
+    if (this.soundEnabled()) this.playSiren()
     if (this.browserNotificationSupported && Notification.permission === "granted") {
       try {
         const notification = new Notification("SOS Mulher — novo alerta", {
@@ -134,34 +137,63 @@ export class AgentDashboardPage implements OnInit {
   }
 
   async enableNotifications(): Promise<void> {
-    this.soundEnabled = true
-    try {
-      this.sirenAudio ??= new Audio("/assets/audio/sirene-policial.mp3")
-      this.sirenAudio.preload = "auto"
-      this.sirenAudio.load()
-    } catch (error) {
-      console.warn("O áudio de alerta não está disponível neste navegador.", error)
+    const soundActivation = this.activateSound()
+    let permissionRequest: Promise<NotificationPermission> | undefined
+    let notificationMessage = "Avisos visuais e sonoros ativados enquanto a central estiver aberta."
+
+    if (this.browserNotificationSupported) {
+      try {
+        permissionRequest = Notification.requestPermission()
+      } catch (error) {
+        console.warn("Não foi possível solicitar a permissão para notificações do navegador.", error)
+        notificationMessage = "As notificações do navegador estão indisponíveis neste ambiente."
+      }
     }
 
-    if (!this.browserNotificationSupported) {
-      this.alertMessage.set("Avisos visuais e sonoros ativados enquanto a central estiver aberta.")
-    } else {
+    const soundActivated = await soundActivation
+    if (permissionRequest) {
       try {
-        const permission = await Notification.requestPermission()
+        const permission = await permissionRequest
         if (permission === "granted") {
-          this.alertMessage.set("Avisos sonoros e notificações do navegador ativados.")
+          notificationMessage = "Avisos sonoros e notificações do navegador ativados."
         } else if (permission === "denied") {
-          this.alertMessage.set("Som ativado. As notificações do navegador foram bloqueadas nas configurações.")
+          notificationMessage = "As notificações do navegador foram bloqueadas nas configurações."
         } else {
-          this.alertMessage.set("Som ativado. Permita notificações do navegador para receber avisos do sistema.")
+          notificationMessage = "Permita notificações do navegador para receber avisos do sistema."
         }
       } catch (error) {
         console.warn("Não foi possível solicitar a permissão para notificações do navegador.", error)
-        this.alertMessage.set("Som ativado; notificações do navegador indisponíveis neste ambiente.")
+        notificationMessage = "As notificações do navegador estão indisponíveis neste ambiente."
       }
     }
+
+    this.alertMessage.set(soundActivated
+      ? notificationMessage
+      : `${notificationMessage} O som não iniciou; verifique o volume e tente ativar os alertas novamente.`)
     if (this.alertTimer !== undefined) window.clearTimeout(this.alertTimer)
     this.alertTimer = window.setTimeout(() => this.alertMessage.set(""), 8000)
+  }
+
+  private async activateSound(): Promise<boolean> {
+    try {
+      const audio = this.sirenAudio ??= new Audio("/assets/audio/sirene-policial.mp3")
+      audio.preload = "auto"
+      audio.volume = 0.35
+      await audio.play()
+      this.soundEnabled.set(true)
+      if (this.testAudioTimer !== undefined) window.clearTimeout(this.testAudioTimer)
+      this.testAudioTimer = window.setTimeout(() => {
+        audio.pause()
+        audio.currentTime = 0
+        audio.volume = 0.7
+        this.testAudioTimer = undefined
+      }, 1200)
+      return true
+    } catch (error) {
+      this.soundEnabled.set(false)
+      console.warn("Não foi possível iniciar o teste do áudio de alerta.", error)
+      return false
+    }
   }
 
   changeFilter(event: CustomEvent): void {
@@ -195,14 +227,22 @@ export class AgentDashboardPage implements OnInit {
   }
 
   playSiren(): void {
+    if (this.testAudioTimer !== undefined) window.clearTimeout(this.testAudioTimer)
+    this.testAudioTimer = undefined
     try {
       const audio = this.sirenAudio ??= new Audio("/assets/audio/sirene-policial.mp3")
       audio.volume = 0.7
       audio.pause()
       audio.currentTime = 0
-      void audio.play().catch(() => console.warn("Não foi possível reproduzir o áudio de alerta."))
-    } catch {
-      console.warn("Não foi possível reproduzir o áudio de alerta.")
+      void audio.play().catch((error: unknown) => {
+        this.soundEnabled.set(false)
+        this.alertMessage.update((message) => `${message} O som não foi reproduzido; verifique as permissões do navegador.`)
+        console.warn("Não foi possível reproduzir o áudio de alerta.", error)
+      })
+    } catch (error) {
+      this.soundEnabled.set(false)
+      this.alertMessage.update((message) => `${message} O som não foi reproduzido; verifique as permissões do navegador.`)
+      console.warn("Não foi possível reproduzir o áudio de alerta.", error)
     }
   }
 }

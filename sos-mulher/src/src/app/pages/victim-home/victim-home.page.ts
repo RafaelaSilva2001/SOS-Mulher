@@ -19,6 +19,8 @@ export class VictimHomePage implements OnInit {
   readonly requesting = signal(false)
   readonly registrationSuccess = signal(false)
   readonly firstName = computed(() => this.user()?.name.split(" ")[0] ?? "")
+  private refreshTimer?: number
+  private occurrenceLoadInProgress = false
   error = ""
 
   ngOnInit(): void {
@@ -26,11 +28,27 @@ export class VictimHomePage implements OnInit {
       sessionStorage.removeItem("sos-mulher-cadastro-sucesso")
       this.registrationSuccess.set(true)
     }
-    void this.loadOccurrences()
+  }
+
+  ionViewWillEnter(): void {
+    void this.refreshOccurrences(true)
+    if (this.refreshTimer !== undefined) window.clearInterval(this.refreshTimer)
+    this.refreshTimer = window.setInterval(() => void this.refreshOccurrences(false), 15000)
+  }
+
+  ionViewWillLeave(): void {
+    if (this.refreshTimer !== undefined) window.clearInterval(this.refreshTimer)
+    this.refreshTimer = undefined
   }
 
   async loadOccurrences(): Promise<void> {
-    this.loading.set(true)
+    await this.refreshOccurrences(true)
+  }
+
+  private async refreshOccurrences(showLoading: boolean): Promise<void> {
+    if (this.occurrenceLoadInProgress) return
+    this.occurrenceLoadInProgress = true
+    if (showLoading) this.loading.set(true)
     this.error = ""
     try {
       await this.occurrences.load()
@@ -38,12 +56,14 @@ export class VictimHomePage implements OnInit {
       console.error("Não foi possível carregar os chamados.", error)
       this.error = "Não foi possível carregar seus chamados. Verifique sua conexão e tente novamente."
     } finally {
-      this.loading.set(false)
+      this.occurrenceLoadInProgress = false
+      if (showLoading) this.loading.set(false)
     }
   }
 
   async requestHelp(): Promise<void> {
-    if (this.requesting() || this.occurrence()) return
+    const currentOccurrence = this.occurrence()
+    if (this.requesting() || (currentOccurrence && currentOccurrence.status !== "finished")) return
     this.error = ""
     this.requesting.set(true)
     try {

@@ -37,6 +37,14 @@
           </span>
           <h2>{{ statusTitle(current.status) }}</h2>
           <p>{{ statusDescription(current.status) }}</p>
+          @if (current.status === 'finished') {
+            <ion-button expand="block" (click)="requestHelp()" [disabled]="requesting()">
+              @if (requesting()) { <ion-spinner name="crescent" /> } @else {
+                <ion-icon name="add-circle-outline" />
+                <span>Fazer novo chamado</span>
+              }
+            </ion-button>
+          }
         </section>
       } @else {
         <section class="panic-zone">

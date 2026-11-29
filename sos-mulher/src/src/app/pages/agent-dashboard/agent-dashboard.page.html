@@ -1,9 +1,9 @@
 <ion-header>
   <ion-toolbar class="agent-toolbar">
     <ion-title>Central de atendimento</ion-title>
-    <ion-button slot="end" fill="clear" aria-label="Ativar avisos sonoros e notificações" (click)="enableNotifications()">
-      <ion-icon name="notifications-outline" />
-      <span class="notification-button-label">Ativar alertas</span>
+    <ion-button slot="end" fill="clear" [attr.aria-label]="soundEnabled() ? 'Alertas ativados; testar novamente' : 'Ativar e testar alertas sonoros e notificações'" (click)="enableNotifications()">
+      <ion-icon [name]="soundEnabled() ? 'notifications' : 'notifications-outline'" />
+      <span class="notification-button-label">{{ soundEnabled() ? "Alertas ativados" : "Ativar alertas" }}</span>
     </ion-button>
   </ion-toolbar>
 </ion-header>
