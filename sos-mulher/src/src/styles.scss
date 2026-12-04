@@ -86,14 +86,12 @@ ion-tab-button {
   height: 3rem;
   display: grid;
   place-items: center;
-  border-radius: 1rem;
-  color: white;
-  background: var(--pe-blue);
-  box-shadow: inset 0 -0.25rem 0 var(--pe-yellow);
 }
 
-.brand-mark ion-icon {
-  font-size: 1.5rem;
+.brand-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .brand strong,
