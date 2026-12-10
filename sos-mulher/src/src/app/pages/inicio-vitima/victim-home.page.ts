@@ -57,11 +57,11 @@ export class VictimHomePage implements OnInit {
       this.photoFailed.set(true)
       return
     }
+    this.photoFailed.set(true)
     this.photoRetrying = true
     try {
       await this.auth.refreshSession()
-      if (this.user()?.photo === failedPhoto) this.photoFailed.set(true)
-      else this.photoFailed.set(false)
+      if (this.user()?.photo !== failedPhoto) this.photoFailed.set(false)
     } catch (error) {
       console.error("Não foi possível atualizar o acesso à foto do perfil.", error)
       this.photoFailed.set(true)
