@@ -516,7 +516,10 @@ ion-segment {
 .avatar-editor {
   width: fit-content;
   margin: auto;
-  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
 }
 
 .avatar-editor > img,
@@ -543,18 +546,26 @@ ion-segment {
   font-size: 0.75rem;
 }
 
-.avatar-editor label {
-  padding: 0.35rem 0.55rem;
-  position: absolute;
-  right: -1.2rem;
-  bottom: 0;
+.avatar-editor .photo-edit-control {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.85rem;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 0.25rem;
   border-radius: 2rem;
   color: white;
-  font-size: 0.58rem;
+  font-size: 0.75rem;
+  white-space: nowrap;
   background: var(--pe-blue);
+  cursor: pointer;
+}
+
+.avatar-editor .photo-edit-control:focus-within {
+  outline: 0.15rem solid var(--pe-yellow);
+  outline-offset: 0.15rem;
 }
 
 .profile-hero h1 {

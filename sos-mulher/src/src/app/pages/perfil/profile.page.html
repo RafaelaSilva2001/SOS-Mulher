@@ -11,7 +11,11 @@
           <span class="avatar-placeholder" aria-hidden="true">{{ nameInitials }}</span>
         }
         @if (editing) {
-          <label><input type="file" accept="image/png,image/jpeg,image/webp" (change)="selectPhoto($event)" /><ion-icon name="camera-outline" /> Alterar</label>
+          <label class="photo-edit-control">
+            <input type="file" accept="image/png,image/jpeg,image/webp" (change)="selectPhoto($event)" />
+            <ion-icon name="camera-outline" aria-hidden="true" />
+            <span>Alterar foto</span>
+          </label>
         }
       </div>
       <h1>{{ name }}</h1>
