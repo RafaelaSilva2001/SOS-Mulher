@@ -5,7 +5,11 @@
   <main class="mobile-page form-page">
     <section class="profile-hero">
       <div class="avatar-editor">
-        <img [src]="photo" [alt]="'Foto de ' + name" />
+        @if (photo && !photoFailed) {
+          <img [src]="photo" [alt]="'Foto de ' + name" (error)="refreshPhoto()" />
+        } @else {
+          <span class="avatar-placeholder" aria-hidden="true">{{ nameInitials }}</span>
+        }
         @if (editing) {
           <label><input type="file" accept="image/png,image/jpeg,image/webp" (change)="selectPhoto($event)" /><ion-icon name="camera-outline" /> Alterar</label>
         }

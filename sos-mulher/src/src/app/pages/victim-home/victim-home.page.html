@@ -16,7 +16,11 @@
         <strong>SOS Mulher</strong>
       </div>
       <button class="profile-photo" (click)="openProfile()">
-        <img [src]="user()?.photo" [alt]="'Foto de ' + user()?.name" />
+        @if (user()?.photo && !photoFailed()) {
+          <img [src]="user()?.photo" [alt]="'Foto de ' + user()?.name" (error)="refreshPhoto()" />
+        } @else {
+          <span class="avatar-placeholder" aria-hidden="true">{{ nameInitials() }}</span>
+        }
       </button>
     </header>
 

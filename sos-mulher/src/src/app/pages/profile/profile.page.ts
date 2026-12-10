@@ -14,6 +14,8 @@ export class ProfilePage {
   cpf = ""
   phone = ""
   photo = ""
+  photoFailed = false
+  private photoRetrying = false
   private selectedPhoto?: string
   address = ""
   district = ""
@@ -22,11 +24,17 @@ export class ProfilePage {
   error = ""
   saving = false
   private editSnapshot?: { name: string; phone: string; photo: string; address: string; district: string; emergencyName: string; emergencyPhone: string }
+
+  get nameInitials(): string {
+    return this.name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "?"
+  }
+
   constructor() {
     effect(() => {
       const user = this.auth.currentUser()
       const profile = this.auth.victimProfile()
       if (!user || !profile) return
+      if (this.photo !== (user.photo ?? "")) this.photoFailed = false
       this.name = user.name
       this.cpf = formatCpf(user.cpf ?? "")
       this.phone = user.phone
@@ -36,6 +44,10 @@ export class ProfilePage {
       this.emergencyName = profile.emergencyContactName
       this.emergencyPhone = profile.emergencyContactPhone
     })
+  }
+
+  ionViewWillEnter(): void {
+    this.photoFailed = false
   }
 
   maskPhone(event: CustomEvent): string {
@@ -53,8 +65,24 @@ export class ProfilePage {
     reader.onload = () => {
       this.selectedPhoto = String(reader.result)
       this.photo = this.selectedPhoto
+      this.photoFailed = false
     }
     reader.readAsDataURL(file)
+  }
+
+  async refreshPhoto(): Promise<void> {
+    if (this.photoRetrying || this.photoFailed) return
+    const failedPhoto = this.photo
+    this.photoRetrying = true
+    try {
+      await this.auth.refreshSession()
+      if (this.photo === failedPhoto) this.photoFailed = true
+    } catch (error) {
+      console.error("Não foi possível atualizar o acesso à foto do perfil.", error)
+      this.photoFailed = true
+    } finally {
+      this.photoRetrying = false
+    }
   }
 
   async toggleEdit(): Promise<void> {

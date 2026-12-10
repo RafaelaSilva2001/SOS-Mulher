@@ -19,7 +19,10 @@ export class VictimHomePage implements OnInit {
   readonly requesting = signal(false)
   readonly registrationSuccess = signal(false)
   readonly newCallReady = signal(false)
+  readonly photoFailed = signal(false)
   readonly firstName = computed(() => this.user()?.name.split(" ")[0] ?? "")
+  readonly nameInitials = computed(() => this.user()?.name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "?")
+  private photoRetrying = false
   private refreshTimer?: number
   private occurrenceLoadInProgress = false
   error = ""
@@ -32,6 +35,7 @@ export class VictimHomePage implements OnInit {
   }
 
   ionViewWillEnter(): void {
+    this.photoFailed.set(false)
     void this.refreshOccurrences(true)
     if (this.refreshTimer !== undefined) window.clearInterval(this.refreshTimer)
     this.refreshTimer = window.setInterval(() => void this.refreshOccurrences(false), 15000)
@@ -44,6 +48,26 @@ export class VictimHomePage implements OnInit {
 
   async loadOccurrences(): Promise<void> {
     await this.refreshOccurrences(true)
+  }
+
+  async refreshPhoto(): Promise<void> {
+    if (this.photoRetrying || this.photoFailed()) return
+    const failedPhoto = this.user()?.photo
+    if (!failedPhoto) {
+      this.photoFailed.set(true)
+      return
+    }
+    this.photoRetrying = true
+    try {
+      await this.auth.refreshSession()
+      if (this.user()?.photo === failedPhoto) this.photoFailed.set(true)
+      else this.photoFailed.set(false)
+    } catch (error) {
+      console.error("Não foi possível atualizar o acesso à foto do perfil.", error)
+      this.photoFailed.set(true)
+    } finally {
+      this.photoRetrying = false
+    }
   }
 
   private async refreshOccurrences(showLoading: boolean): Promise<void> {

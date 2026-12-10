@@ -27,14 +27,18 @@ export class AuthController {
 
   private async refreshSavedSession(): Promise<void> {
     try {
-      const session = await this.api.session()
-      if (this.currentUser()?.id !== session.user.id) return
-      this.currentUser.set(session.user)
-      this.victimProfile.set(session.profile ?? undefined)
-      this.persistCurrentSession()
+      await this.refreshSession()
     } catch {
       // Mantém os dados locais até a API voltar; fotos privadas serão renovadas na próxima sincronização.
     }
+  }
+
+  async refreshSession(): Promise<void> {
+    const session = await this.api.session()
+    if (this.currentUser()?.id !== session.user.id) return
+    this.currentUser.set(session.user)
+    this.victimProfile.set(session.profile ?? undefined)
+    this.persistCurrentSession()
   }
 
   async login(role: UserRole, identifier: string, password: string): Promise<boolean> {
