@@ -168,7 +168,7 @@ app.patch("/api/profile", requireAuth, requireRole("victim"), async (req, res) =
   for (const [column, field] of Object.entries(map)) if (field in input) profile[column] = input[field]
   if (Object.keys(users).length) await updateRows("users", `id=${eq(id)}`, users)
   if (Object.keys(profile).length) await updateRows("victim_profiles", `user_id=${eq(id)}`, profile)
-  const user = await userById(id); res.json({ user: user ? formatUser(user) : null, profile: formatProfile(await victimProfileByUserId(id)) })
+  const user = await userById(id); res.json({ user: user ? await formatUser(user) : null, profile: formatProfile(await victimProfileByUserId(id)) })
 })
 app.get("/api/teams", requireAuth, requireRole("agent"), async (_req, res) => {
   const rows = await selectRows<{ id: string; name: string; members: string[]; status: TeamStatus; base: string }>("teams", "select=id,name,members,status,base&order=name")
